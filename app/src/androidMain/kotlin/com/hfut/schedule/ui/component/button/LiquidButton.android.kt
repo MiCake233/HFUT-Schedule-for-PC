@@ -55,7 +55,6 @@ import com.hfut.schedule.logic.util.storage.kv.DataStoreManager
 import com.hfut.schedule.ui.component.container.CARD_NORMAL_DP
 import com.hfut.schedule.ui.style.shader.largeStyle
 import com.hfut.schedule.ui.style.special.layerGlass
-import com.hfut.schedule.ui.util.state.GlobalUiStateHolder
 import com.kyant.backdrop.Backdrop
 import com.hfut.schedule.ui.component.button.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -133,7 +132,7 @@ actual fun LiquidButton(
                 effects =  {
                     vibrancy()
                     blur(1.5f.dp.toPx())
-                    lens(12f.dp.toPx(), 24f.dp.toPx())
+                    lens(12f.dp.toPx(), 24.dp.toPx())
                 },
                 shadow = null,
                 layerBlock = if (enabled) {
@@ -288,17 +287,6 @@ actual fun Modifier.containerBackDrop(
     enabled : Boolean ,
     surfaceColor: Color ,
 ) : Modifier {
-    val progressAnimation = remember { Animatable(0f) }
-    val offsetAnimation = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-    val tint = Color.Unspecified
-    var pressStartPosition by remember { mutableStateOf(Offset.Zero) }
-    val interactiveHighlightShader = remember {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            RuntimeShader(SHADER)
-        } else {
-            Unit
-        }
-    }
     val isTransiting = LocalNavControllerSafely.current?.isTransitioning ?: false
 
     return this.drawBackdrop(
@@ -309,52 +297,12 @@ actual fun Modifier.containerBackDrop(
         shape = { shape },
         effects = {
             vibrancy()
-            blur(4.5f.dp.toPx())
-            lens(15f.dp.toPx(), 25f.dp.toPx())
+            blur(4f.dp.toPx())
+            lens(15.dp.toPx(), 24.dp.toPx())
         },
         shadow = null,
         onDrawSurface = {
-            if (tint.isSpecified) {
-                drawRect(tint, blendMode = BlendMode.Hue)
-                drawRect(tint.copy(alpha = 0.75f))
-            }
-            if (surfaceColor.isSpecified) {
-                drawRect(surfaceColor)
-            }
-            if (enabled) {
-                val progress = progressAnimation.value.fastCoerceIn(0f, 1f)
-                if (progress > 0f) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && interactiveHighlightShader is RuntimeShader) {
-                        drawRect(
-                            Color.White.copy(0.1f * progress),
-                            blendMode = BlendMode.Plus
-                        )
-                        interactiveHighlightShader.apply {
-                            val offset = pressStartPosition + offsetAnimation.value
-                            setFloatUniform("size", size.width, size.height)
-                            setColorUniform(
-                                "color",
-                                Color.White.copy(0.15f * progress).toArgb()
-                            )
-                            setFloatUniform("radius", size.maxDimension)
-                            setFloatUniform(
-                                "offset",
-                                offset.x.fastCoerceIn(0f, size.width),
-                                offset.y.fastCoerceIn(0f, size.height)
-                            )
-                        }
-                        drawRect(
-                            ShaderBrush(interactiveHighlightShader),
-                            blendMode = BlendMode.Plus
-                        )
-                    } else {
-                        drawRect(
-                            Color.White.copy(0.25f * progress),
-                            blendMode = BlendMode.Plus
-                        )
-                    }
-                }
-            }
+            drawRect(surfaceColor)
         }
     )
 }
@@ -441,7 +389,7 @@ actual fun Modifier.bottomBarBackDrop(
     backdrop: PlatformBackdrop,
     shape : RoundedCornerShape ,
 ) : Modifier {
-    val color = MaterialTheme.colorScheme.surfaceVariant.copy(.25f)
+    val color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(.3f)
     val isTransiting = LocalNavControllerSafely.current?.isTransitioning ?: false
 
     return this.drawBackdrop(
@@ -451,10 +399,9 @@ actual fun Modifier.bottomBarBackDrop(
         backdrop = if (!isTransiting) backdrop else rememberLayerBackdrop(),
         shape = { shape },
         effects = {
-            val value = 22.5f
             vibrancy()
-//            blur(10f)
-            lens(value.dp.toPx(), value.dp.toPx())
+            blur(4f)
+            lens(17.5.dp.toPx(), 24.dp.toPx())
         },
         shadow = null,
         onDrawSurface = {
@@ -489,17 +436,17 @@ actual fun Modifier.calendarSquareBackDrop(
             blur(20f * customBackgroundBlur)
             when(source) {
                 CalendarSquareBackDropSource.CONTAINER -> {
-                    lens(15.dp.toPx(), 25.dp.toPx())
+                    lens(15.dp.toPx(), 24.dp.toPx())
                 }
                 CalendarSquareBackDropSource.BOTTOM -> {
-                    lens(22.5.dp.toPx(), 22.5.dp.toPx())
+                    lens(17.5.dp.toPx(), 24.dp.toPx())
                 }
                 CalendarSquareBackDropSource.BUTTON -> {
                     lens(12.dp.toPx(), 24.dp.toPx())
                 }
                 CalendarSquareBackDropSource.SQUARE -> {
                     // 圆角太小了，特殊处理
-                    lens(5.5.dp.toPx(), 25.dp.toPx(),true)
+                    lens(5.5.dp.toPx(), 24.dp.toPx(),true)
                 }
             }
         },
