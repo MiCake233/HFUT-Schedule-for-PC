@@ -54,6 +54,7 @@ import com.hfut.schedule.application.MyApplication
 import com.hfut.schedule.logic.util.storage.kv.DataStoreManager
 import com.hfut.schedule.ui.component.container.CARD_NORMAL_DP
 import com.hfut.schedule.ui.style.shader.largeStyle
+import com.hfut.schedule.ui.style.special.enableEffect
 import com.hfut.schedule.ui.style.special.layerGlass
 import com.kyant.backdrop.Backdrop
 import com.hfut.schedule.ui.component.button.rememberLayerBackdrop
@@ -62,10 +63,10 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
+import com.sharednav.common.helper.NoneRoundShape
 import com.xah.common.logic.util.safeDiv
 import com.xah.common.ui.style.APP_HORIZONTAL_DP
-import com.xah.container.util.LocalSharedRegistrySafely
-import com.xah.navigation.util.LocalNavControllerSafely
+import com.xah.container.component.base.SharedContainer
 import com.xah.shader.state.ShaderState
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -119,7 +120,7 @@ actual fun LiquidButton(
             Unit
         }
     }
-    val isTransiting = LocalNavControllerSafely.current?.isTransitioning == true
+    val isTransiting = enableEffect()
 
     Row(
         modifier
@@ -127,7 +128,7 @@ actual fun LiquidButton(
                 highlight = {
                     Highlight.Default.copy(width = 0.25.dp)
                 },
-                backdrop = if (!isTransiting) backdrop else rememberLayerBackdrop(),
+                backdrop = if (isTransiting) backdrop else rememberLayerBackdrop(),
                 shape = { CircleShape },
                 effects =  {
                     vibrancy()
@@ -287,13 +288,13 @@ actual fun Modifier.containerBackDrop(
     enabled : Boolean ,
     surfaceColor: Color ,
 ) : Modifier {
-    val isTransiting = LocalNavControllerSafely.current?.isTransitioning ?: false
+    val isTransiting = enableEffect()
 
     return this.drawBackdrop(
         highlight = {
             Highlight.Default.copy(width = 0.25.dp)
         },
-        backdrop = if (!isTransiting) backdrop else rememberLayerBackdrop(),
+        backdrop = if (isTransiting) backdrop else rememberLayerBackdrop(),
         shape = { shape },
         effects = {
             vibrancy()
@@ -314,7 +315,7 @@ actual fun Modifier.containerBackDrop(
     shape: Shape,
     surfaceColor: Color ,
 ) : Modifier {
-    val isTransiting = LocalNavControllerSafely.current?.isTransitioning ?: false
+    val isTransiting = enableEffect()
 
     return this
         .clip(shape)
@@ -342,7 +343,7 @@ actual fun LiquidButton(
     shape: Shape,
     content: @Composable () -> Unit
 ) {
-    val isRunning = LocalSharedRegistrySafely.current?.isRunning ?: false
+    val isRunning = enableEffect()
 
 //    if(!isRunning) {
 //        LiquidButton(
@@ -356,7 +357,7 @@ actual fun LiquidButton(
 //        }
 //    } else {
         val color = MaterialTheme.colorScheme.surfaceVariant.copy(
-            if(!isRunning) 0.65f else 1f
+            if(isRunning) 0.65f else 1f
         )
         NoPadding {
             if(isCircle) {
@@ -390,13 +391,13 @@ actual fun Modifier.bottomBarBackDrop(
     shape : RoundedCornerShape ,
 ) : Modifier {
     val color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(.3f)
-    val isTransiting = LocalNavControllerSafely.current?.isTransitioning ?: false
+    val isTransiting = enableEffect()
 
     return this.drawBackdrop(
         highlight = {
             Highlight.Default.copy(width = 0.25.dp)
         },
-        backdrop = if (!isTransiting) backdrop else rememberLayerBackdrop(),
+        backdrop = if (isTransiting) backdrop else rememberLayerBackdrop(),
         shape = { shape },
         effects = {
             vibrancy()
@@ -422,13 +423,13 @@ actual fun Modifier.calendarSquareBackDrop(
     val customBackgroundAlpha by DataStoreManager.customCalendarSquareAlpha.collectAsState(initial = AppConst.CALENDAR_SQUARE_ALPHA)
     val customBackgroundBlur by DataStoreManager.customCalendarSquareBlur.collectAsState(initial = AppConst.CALENDAR_SQUARE_BLUR)
     val color = overlayColor.copy(customBackgroundAlpha)
-    val isTransiting = LocalNavControllerSafely.current?.isTransitioning ?: false
+    val isTransiting = enableEffect()
 
     return this.drawBackdrop(
         highlight = {
             Highlight.Default.copy(width = 0.25.dp)
         },
-        backdrop = if (!isTransiting) backdrop else rememberLayerBackdrop(),
+        backdrop = if (isTransiting) backdrop else rememberLayerBackdrop(),
         shape = { shape },
         effects = {
             vibrancy()
@@ -456,7 +457,6 @@ actual fun Modifier.calendarSquareBackDrop(
         }
     )
 }
-
 
 // ---- expect/actual 桥接 ----
 actual typealias PlatformBackdrop = com.kyant.backdrop.Backdrop

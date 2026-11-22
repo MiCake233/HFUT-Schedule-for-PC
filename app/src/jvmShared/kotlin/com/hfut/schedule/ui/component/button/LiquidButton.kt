@@ -14,7 +14,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hfut.schedule.ui.component.container.CARD_NORMAL_DP
+import com.hfut.schedule.ui.style.special.enableEffect
+import com.sharednav.common.helper.NoneRoundShape
 import com.xah.common.ui.style.APP_HORIZONTAL_DP
+import com.xah.container.component.base.SharedContainer
 import com.xah.shader.state.ShaderState
 
 /**
@@ -94,3 +97,43 @@ expect fun Modifier.calendarSquareBackDrop(
     shape: Shape = CircleShape,
     overlayColor: Color = MaterialTheme.colorScheme.surface,
 ): Modifier
+
+@Composable
+fun LiquidButtonWithSharedContainer(
+    key: String?,
+    backdrop: PlatformBackdrop,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isCircle: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val effectEnabled = enableEffect()
+    SharedContainer(
+        key,
+        shape = CircleShape,
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier
+    ) {
+        if (!effectEnabled) {
+            LiquidButton(
+                onClick = onClick,
+                isCircle = isCircle,
+                shape = NoneRoundShape,
+                backdrop = backdrop,
+                enabled = enabled,
+            ) {
+                content()
+            }
+        } else {
+            LiquidButton(
+                onClick = onClick,
+                isCircle = isCircle,
+                backdrop = backdrop,
+                enabled = enabled,
+            ) {
+                content()
+            }
+        }
+    }
+}
