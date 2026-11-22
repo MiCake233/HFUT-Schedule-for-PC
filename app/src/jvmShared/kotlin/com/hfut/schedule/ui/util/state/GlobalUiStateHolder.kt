@@ -16,7 +16,6 @@ import com.hfut.schedule.logic.network.repo.JxglstuRepository
 import com.hfut.schedule.network.api.model.response.dto.SchoolNetInfo
 import com.hfut.schedule.ui.nav.destination.AdmissionDestination
 import com.hfut.schedule.ui.nav.destination.AiDestination
-import com.hfut.schedule.ui.nav.destination.AlumniDestination
 import com.hfut.schedule.ui.nav.destination.BusDestination
 import com.hfut.schedule.ui.nav.destination.ClassroomDestination
 import com.hfut.schedule.ui.nav.destination.AppointmentDestination
@@ -134,7 +133,7 @@ object GlobalUiStateHolder {
         SearchAppBeanLite(31, TeacherSearchDestination.title.resId, TeacherSearchDestination.icon),
         SearchAppBeanLite(32, FeeDestination.title.resId,FeeDestination.icon),
 //        SearchAppBeanLite(33,"实习",Drawables.work),
-        SearchAppBeanLite(34, AlumniDestination.title.resId,AlumniDestination.icon),
+        SearchAppBeanLite(34, Strings.navigation_label_alumni, Drawables.person_book),
         SearchAppBeanLite(35, StuTodayCampusDestination.title.resId,StuTodayCampusDestination.icon),
         SearchAppBeanLite(36, Strings.navigation_label_ietp,Drawables.groups),
         SearchAppBeanLite(37, WorkDestination.title.resId,WorkDestination.icon),

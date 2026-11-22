@@ -97,7 +97,6 @@ import com.hfut.schedule.ui.screen.home.search.function.one.pay.FeeScreen
 import com.hfut.schedule.ui.screen.home.search.function.other.AIScreen
 import com.hfut.schedule.ui.screen.home.search.function.other.TrackScreen
 import com.hfut.schedule.ui.screen.home.search.function.other.life.LifeScreen
-import com.hfut.schedule.ui.screen.home.search.function.other.wechat.AlumniScreen
 import com.hfut.schedule.ui.screen.home.search.function.school.SecondClassScreen
 import com.hfut.schedule.ui.screen.home.search.function.school.admission.AdmissionRegionScreen
 import com.hfut.schedule.ui.screen.home.search.function.school.admission.AdmissionScreen
@@ -190,10 +189,6 @@ actual fun RenderPlatformDestination(destination: NavDestination): Boolean = whe
         is com.hfut.schedule.ui.nav.destination.AllProgramsDestination -> {
                     val vm = LocalNavDependencies.current.get<NetWorkViewModel>()
                     ProgramSearchScreen(vm,destination.ifSaved)
-            true
-        }
-        is com.hfut.schedule.ui.nav.destination.AlumniDestination -> {
-                    AlumniScreen()
             true
         }
         is com.hfut.schedule.ui.nav.destination.AverageGradeDestination -> {
