@@ -262,12 +262,12 @@ fun WebViewTools(
             webView?.getTextByEvalJs {
                 Starter.startDestinationByDeepLink(
                     context,
-                    AiDestination("简明扼要地归纳 关键信息：\n$it")
+                    AiDestination(it)
                 )
             }
         },
         enabled = !loading
-    ) { Icon(painterResource(id = R.drawable.wand_stars), contentDescription = EMPTY_STRING) }
+    ) { Icon(painterResource(id = Drawables.wand_stars), contentDescription = EMPTY_STRING) }
 
     IconButton(onClick = {
         on = {}

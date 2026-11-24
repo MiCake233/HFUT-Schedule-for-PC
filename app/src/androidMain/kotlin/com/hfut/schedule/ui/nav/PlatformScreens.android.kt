@@ -178,7 +178,7 @@ actual fun RenderPlatformDestination(destination: NavDestination): Boolean = whe
         }
         is com.hfut.schedule.ui.nav.destination.AiDestination -> {
                     val vm = LocalNavDependencies.current.get<NetWorkViewModel>()
-                    com.hfut.schedule.ui.screen.home.search.function.other.AiScreen(vm, destination.keyword)
+                    com.hfut.schedule.ui.screen.home.search.function.other.AiScreen(vm, destination.keyword, destination.immediatelyRequest)
             true
         }
         is com.hfut.schedule.ui.nav.destination.AllExamDestination -> {
