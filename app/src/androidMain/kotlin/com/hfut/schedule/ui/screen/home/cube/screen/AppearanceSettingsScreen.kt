@@ -1130,7 +1130,6 @@ fun CalendarUISettings(
     val calendarSquareTextPadding by DataStoreManager.calendarSquareTextPadding.collectAsState(initial = AppConst.CALENDAR_SQUARE_TEXT_PADDING)
     val customBackground by DataStoreManager.customBackground.collectAsState(initial = EMPTY_STRING)
     val customSquareAlpha by DataStoreManager.customCalendarSquareAlpha.collectAsState(initial = AppConst.CALENDAR_SQUARE_ALPHA)
-    val customSquareBlur by DataStoreManager.customCalendarSquareBlur.collectAsState(initial = AppConst.CALENDAR_SQUARE_BLUR)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val useCustomBackground = customBackground != EMPTY_STRING
@@ -1187,11 +1186,13 @@ fun CalendarUISettings(
                         .matchParentSize()
                         .backDropSource(backdrop)
                         .mask(MaterialTheme.colorScheme.surface.copy(customSquareAlpha))
+                        /*
                         .blur(
                             with(density) {
                                 (customSquareBlur*20f).toDp()
                             }
                         )
+                         */
                     ,
                     contentScale = ContentScale.Crop
                 )
@@ -1284,6 +1285,7 @@ fun CalendarUISettings(
                 },
                 valueRange = 0f..1f,
             )
+            /*
             if(!isTiny) {
                 PaddingHorizontalDivider()
             }
@@ -1310,6 +1312,7 @@ fun CalendarUISettings(
                 },
                 valueRange = 0f..1f,
             )
+             */
             /*
             if(!isTiny) {
                 PaddingHorizontalDivider()

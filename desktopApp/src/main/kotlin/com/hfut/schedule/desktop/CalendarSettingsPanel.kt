@@ -47,7 +47,6 @@ fun CalendarSettingsPanel(innerPadding: PaddingValues) {
     val textSize by DataStoreManager.calendarSquareTextSize.collectAsState(initial = 1f)
     val textPadding by DataStoreManager.calendarSquareTextPadding.collectAsState(initial = com.hfut.schedule.logic.model.AppConst.CALENDAR_SQUARE_TEXT_PADDING)
     val squareAlpha by DataStoreManager.customCalendarSquareAlpha.collectAsState(initial = com.hfut.schedule.logic.model.AppConst.CALENDAR_SQUARE_ALPHA)
-    val squareBlur by DataStoreManager.customCalendarSquareBlur.collectAsState(initial = com.hfut.schedule.logic.model.AppConst.CALENDAR_SQUARE_BLUR)
     val showTimeLine by DataStoreManager.enableShowCalendarTimeLine.collectAsState(initial = false)
 
     fun save(block: suspend () -> Unit) {
@@ -101,15 +100,6 @@ fun CalendarSettingsPanel(innerPadding: PaddingValues) {
                         range = 0f..1f,
                         steps = 9,
                         onValueChange = { save { DataStoreManager.saveCustomSquareAlpha(it) } }
-                    )
-                    HorizontalDivider()
-                    SliderRow(
-                        title = "方格模糊",
-                        value = squareBlur,
-                        valueText = { "%.2f".format(it) },
-                        range = 0f..1f,
-                        steps = 9,
-                        onValueChange = { save { DataStoreManager.saveCustomSquareBlur(it) } }
                     )
                     HorizontalDivider()
                     SettingSwitchRow(
