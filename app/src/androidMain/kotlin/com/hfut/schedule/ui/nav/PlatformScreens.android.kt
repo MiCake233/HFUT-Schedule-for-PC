@@ -540,7 +540,7 @@ actual fun RenderPlatformDestination(destination: NavDestination): Boolean = whe
         }
         is com.hfut.schedule.ui.nav.destination.LifeDestination -> {
                     val vm = LocalNavDependencies.current.get<NetWorkViewModel>()
-                    LifeScreen(vm)
+                    LifeScreen(vm, destination.subStartDestination)
             true
         }
         is com.hfut.schedule.ui.nav.destination.NewsApiDestination -> {

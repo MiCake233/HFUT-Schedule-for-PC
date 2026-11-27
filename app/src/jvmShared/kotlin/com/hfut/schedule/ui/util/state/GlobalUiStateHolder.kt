@@ -127,7 +127,7 @@ object GlobalUiStateHolder {
         SearchAppBeanLite(25, Strings.navigation_label_physical_fitness_test,Drawables.sports_volleyball),
         SearchAppBeanLite(26, WorkAndRestDestination.TITLE.resId, WorkAndRestDestination.ICON),
         SearchAppBeanLite(27, Strings.navigation_label_chsi, Drawables.school),
-        SearchAppBeanLite(28, LifeDestination.title.resId,LifeDestination.icon),
+        SearchAppBeanLite(28, LifeDestination.TITLE.resId, LifeDestination.ICON),
         SearchAppBeanLite(29, TransferMajorDestination.title.resId,  TransferMajorDestination.icon),
         SearchAppBeanLite(30, CourseSearchDestination.title.resId, CourseSearchDestination.icon),
         SearchAppBeanLite(31, TeacherSearchDestination.title.resId, TeacherSearchDestination.icon),
