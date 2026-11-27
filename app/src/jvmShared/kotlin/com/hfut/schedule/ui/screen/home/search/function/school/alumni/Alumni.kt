@@ -10,6 +10,7 @@ import com.hfut.schedule.logic.util.sys.Starter
 import com.hfut.schedule.network.api.model.Constant
 import com.hfut.schedule.ui.component.container.TransplantListItem
 import com.xah.common.logic.util.EMPTY_STRING
+import com.xah.common.ui.component.text.ScrollText
 import com.xah.common.ui.res.Drawables
 import com.xah.common.ui.res.Strings
 import com.xah.common.ui.res.painterResource
@@ -21,7 +22,7 @@ fun Alumni() {
     val scope = rememberCoroutineScope()
     val title = stringOf(Strings.navigation_label_alumni)
     TransplantListItem(
-        headlineContent = { Text(text = title) },
+        headlineContent = { ScrollText(text = title) },
         leadingContent = { Icon(painter = painterResource(id = Drawables.person_book), contentDescription = EMPTY_STRING) },
         modifier = Modifier.clickable {
             scope.launch {

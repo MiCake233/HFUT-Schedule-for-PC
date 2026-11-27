@@ -166,6 +166,7 @@ import com.hfut.schedule.ui.screen.home.search.function.jxglstu.person.getPerson
 import com.hfut.schedule.ui.screen.home.search.function.jxglstu.totalCourse.TotalCourseDataSource
 import com.hfut.schedule.ui.screen.home.search.function.my.notification.calculatedReadNotificationCount
 import com.hfut.schedule.ui.style.color.textFiledTransplant
+import com.hfut.schedule.ui.style.color.topBarTitleStyle
 import com.hfut.schedule.ui.style.navigationBarSupplementPadding
 import com.hfut.schedule.ui.style.special.HazeBottomSheet
 import com.hfut.schedule.ui.style.special.backDropSource
@@ -444,7 +445,8 @@ fun MainScreen(
                         title = {
                             ScrollText(
                                 topBarText(targetPage),
-                                modifier = Modifier.controlCenterDrag()
+                                modifier = Modifier.controlCenterDrag(),
+                                style = topBarTitleStyle()
                             )
                         },
                         actions = {
@@ -756,7 +758,8 @@ fun MainScreen(
                             title = {
                                 ScrollText(
                                     topBarText(CALENDAR),
-                                    modifier = Modifier.controlCenterDrag()
+                                    modifier = Modifier.controlCenterDrag(),
+                                    style = topBarTitleStyle()
                                 )
                             },
                             actions = {
@@ -1361,7 +1364,7 @@ fun SearchEditScreen() {
             },
             scrollBehavior = scrollBehavior,
             colors = topBarTransplantColor(),
-            title = { Text(FunctionsSortDestination.title.asString()) },
+            title = { Text(FunctionsSortDestination.title.asString(), style = topBarTitleStyle()) },
             navigationIcon = {
                 TopBarNavigationIcon()
             },

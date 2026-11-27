@@ -123,6 +123,7 @@ actual fun LiquidButton(
         }
     }
     val isTransiting = enableEffect()
+    val blur by DataStoreManager.enableHazeBlur.collectAsState(initial = true)
 
     Row(
         modifier
@@ -134,7 +135,9 @@ actual fun LiquidButton(
                 shape = { CircleShape },
                 effects =  {
                     vibrancy()
-                    blur(1.5f.dp.toPx())
+                    if(blur) {
+                        blur(1.5f.dp.toPx())
+                    }
                     lens(12f.dp.toPx(), 24.dp.toPx())
                 },
                 shadow = null,
@@ -290,6 +293,7 @@ actual fun Modifier.containerBackDrop(
     enabled : Boolean ,
     surfaceColor: Color ,
 ) : Modifier {
+    val blur by DataStoreManager.enableHazeBlur.collectAsState(initial = true)
     val isTransiting = enableEffect()
 
     return this.drawBackdrop(
@@ -300,7 +304,9 @@ actual fun Modifier.containerBackDrop(
         shape = { shape },
         effects = {
             vibrancy()
-            blur(4f.dp.toPx())
+            if(blur) {
+                blur(4f.dp.toPx())
+            }
             lens(15.dp.toPx(), 24.dp.toPx())
         },
         shadow = null,
@@ -392,6 +398,7 @@ actual fun Modifier.bottomBarBackDrop(
     backdrop: PlatformBackdrop,
     shape : RoundedCornerShape ,
 ) : Modifier {
+    val blur by DataStoreManager.enableHazeBlur.collectAsState(initial = true)
     val finalColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(.6f)
 //   .275f
     val isTransiting = enableEffect()
@@ -409,7 +416,9 @@ actual fun Modifier.bottomBarBackDrop(
         shape = { shape },
         effects = {
             vibrancy()
-            blur(1.75f.dp.toPx())
+            if(blur) {
+                blur(1.75f.dp.toPx())
+            }
             lens(17.5.dp.toPx(), 24.dp.toPx())
         },
         shadow = null,
@@ -431,6 +440,7 @@ actual fun Modifier.calendarSquareBackDrop(
     val customBackgroundAlpha by DataStoreManager.customCalendarSquareAlpha.collectAsState(initial = AppConst.CALENDAR_SQUARE_ALPHA)
     val color = overlayColor.copy(customBackgroundAlpha)
     val isTransiting = enableEffect()
+    val blur by DataStoreManager.enableHazeBlur.collectAsState(initial = true)
 
     return this.drawBackdrop(
         highlight = {
@@ -441,8 +451,10 @@ actual fun Modifier.calendarSquareBackDrop(
         effects = {
             vibrancy()
             // 统一调配
+            if(blur) {
 //            blur(10f.dp.toPx() * customBackgroundBlur)
-            blur(1.5.dp.toPx())
+              blur(1.5.dp.toPx())
+            }
             when(source) {
                 CalendarSquareBackDropSource.CONTAINER -> {
                     lens(15.dp.toPx(), 24.dp.toPx())
