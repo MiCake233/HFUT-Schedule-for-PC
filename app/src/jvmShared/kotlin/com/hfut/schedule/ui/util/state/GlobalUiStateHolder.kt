@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.unit.dp
 import com.hfut.schedule.logic.util.state.MutableLiveData
 import com.hfut.schedule.logic.model.dto.HuiXinCardInfoDto
 import com.hfut.schedule.logic.network.repo.JxglstuRepository
@@ -59,6 +60,7 @@ import com.hfut.schedule.ui.screen.util.TAB_STACK
  */
 object GlobalUiStateHolder {
     var postedUse = false
+    var dragWeekButtonHeight by mutableStateOf(0.dp)
     var excludeJxglstu by mutableStateOf(false)
 
     var shaderState by mutableStateOf<ShaderState?>(null)
