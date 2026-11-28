@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -232,23 +233,35 @@ fun TopBarNavigationIcon(
         Box(
             modifier = Modifier.padding(DIVIDER_TEXT_VERTICAL_PADDING-1.dp)
         ) {
+            val icon = remember(canPop) {
+                if(canPop) {
+                    Drawables.arrow_back
+                } else {
+                    Drawables.close
+                }
+            }
             Icon(
-                painterResource(
-                    if(canPop) {
-                        Drawables.arrow_back
-                    } else {
-                        Drawables.close
+                painterResource(icon),
+                contentDescription = null,
+                tint = surfaceColor,
+                modifier = Modifier
+                    .let {
+                        if(com.hfut.schedule.logic.util.other.AppInfo.CAN_MOTION_BLUR) {
+                            it.blur(CARD_NORMAL_DP)
+                        } else {
+                            it.shadow(
+                                elevation = APP_HORIZONTAL_DP,
+                                shape = CircleShape,
+                                ambientColor = surfaceColor,
+                                spotColor = surfaceColor
+                            )
+                        }
                     }
-                ),
+            )
+            Icon(
+                painterResource(icon),
                 contentDescription = null,
                 tint =  tint,
-                modifier = Modifier
-                    .shadow(
-                        elevation = ICON_DEFAULT_SIZE/2,
-                        shape = CircleShape,
-                        ambientColor = surfaceColor,
-                        spotColor = surfaceColor
-                    )
             )
         }
     }
