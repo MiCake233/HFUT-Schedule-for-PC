@@ -174,6 +174,8 @@ import com.hfut.schedule.ui.style.special.newBottomBarBlur
 import com.hfut.schedule.ui.style.special.rememberHazeBlur
 import com.hfut.schedule.ui.style.special.topBarBlur
 import com.hfut.schedule.ui.theme.warnColor
+import com.hfut.schedule.ui.model.choice.ColorMode
+import com.hfut.schedule.ui.theme.CalendarBackgroundTheme
 import com.hfut.schedule.ui.util.isThemeDark
 import com.hfut.schedule.ui.util.nav2Composable
 import com.hfut.schedule.ui.util.navigation.AppAnimationManager
@@ -343,6 +345,8 @@ fun MainScreen(
 
     val customBackground by DataStoreManager.customBackground.collectAsState(initial = EMPTY_STRING)
     val useCustomBackground = customBackground != EMPTY_STRING
+    val inCustomBackgroundCalendar = targetPage == CALENDAR && useCustomBackground
+    val currentColorModeIndex by DataStoreManager.colorModeForCalendar.collectAsState(initial = ColorMode.AUTO.code)
     var zhiJianStudentId by rememberSaveable { mutableStateOf(getPersonInfo().getStudentIdFinally() ?: EMPTY_STRING) }
     // 捏合手势
     val scaleFactor = rememberSaveable { mutableFloatStateOf(1f) } // 捏合手势缩放因子
@@ -380,6 +384,17 @@ fun MainScreen(
         )
     }
 
+    CalendarBackgroundTheme(
+        forceDark = if (inCustomBackgroundCalendar) {
+            when (currentColorModeIndex) {
+                ColorMode.DARK.code -> true
+                ColorMode.LIGHT.code -> false
+                else -> null
+            }
+        } else {
+            null
+        }
+    ) {
     Scaffold (
         modifier = Modifier.let {
             if (targetPage != CALENDAR) {
@@ -1228,6 +1243,7 @@ fun MainScreen(
                 }
             }
         }
+    }
     }
 }
 

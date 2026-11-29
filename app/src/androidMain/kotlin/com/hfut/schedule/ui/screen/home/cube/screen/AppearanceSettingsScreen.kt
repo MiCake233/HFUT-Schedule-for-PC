@@ -1125,7 +1125,8 @@ private fun ExtensionSample() {
 fun CalendarUISettings(
     isTiny : Boolean  = false
 ) {
-    val enableShowCalendarTimeLine by DataStoreManager.enableShowCalendarTimeLine.collectAsState(initial = false)
+    val enableShowCalendarTimeLine by DataStoreManager.enableShowCalendarTimeLine.collectAsState(initial = true)
+    val currentColorModeIndex by DataStoreManager.colorModeForCalendar.collectAsState(initial = com.hfut.schedule.ui.model.choice.ColorMode.AUTO.code)
     val calendarSquareHeightNew by DataStoreManager.calendarSquareHeight.collectAsState(initial = AppConst.CALENDAR_SQUARE_HEIGHT)
     val calendarSquareTextSize by DataStoreManager.calendarSquareTextSize.collectAsState(initial = 1f)
     val calendarSquareTextPadding by DataStoreManager.calendarSquareTextPadding.collectAsState(initial = AppConst.CALENDAR_SQUARE_TEXT_PADDING)
@@ -1258,6 +1259,31 @@ fun CalendarUISettings(
         if(useCustomBackground) {
             if(!isTiny && (wallpaper == null || customSquareAlpha == 1f)) {
                 PaddingHorizontalDivider()
+            }
+            TransplantListItem(
+                headlineContent = { Text(text = stringResource(Strings.appearance_settings_theme_title)) },
+                leadingContent = {
+                    Icon(
+                        painterResource(
+                            when (currentColorModeIndex) {
+                                com.hfut.schedule.ui.model.choice.ColorMode.DARK.code -> Drawables.dark_mode
+                                com.hfut.schedule.ui.model.choice.ColorMode.LIGHT.code -> Drawables.light_mode
+                                else -> Drawables.routine
+                            }
+                        ),
+                        contentDescription = null,
+                    )
+                }
+            )
+            com.xah.common.ui.component.status.CustomSingleChoiceRow<com.hfut.schedule.ui.model.choice.ColorMode>(
+                selected = currentColorModeIndex,
+                modifier = Modifier.let {
+                    if (isTiny) it else it.padding(bottom = com.xah.common.ui.style.APP_HORIZONTAL_DP)
+                }
+            ) {
+                scope.launch {
+                    DataStoreManager.saveColorModeForCalendar(it)
+                }
             }
             TransplantListItem(
                 headlineContent = {
