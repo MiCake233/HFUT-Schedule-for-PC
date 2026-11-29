@@ -115,6 +115,7 @@ import com.hfut.schedule.ui.component.divider.PaddingHorizontalDivider
 import com.hfut.schedule.ui.component.input.CustomTextField
 import com.hfut.schedule.ui.component.media.SimpleVideo
 import com.hfut.schedule.ui.component.media.checkOrDownloadVideo
+import com.hfut.schedule.ui.component.status.CustomSwitch
 import com.hfut.schedule.ui.component.status.FancySwitch
 import com.hfut.schedule.ui.component.text.DividerTextExpandedWith
 import com.hfut.schedule.ui.model.ColorStyle
@@ -415,7 +416,7 @@ fun SharedAppearanceSettingsScreen(
                     supportingContent = { Text(text = stringResource(Strings.appearance_settings_pure_black_background_description)) },
                     leadingContent = { Icon(painterResource(Drawables.contrast), contentDescription = "Localized description") },
                     trailingContent = {
-                        Switch(checked = currentPureDark, onCheckedChange = { scope.launch { DataStoreManager.savePureDark(!currentPureDark) } })
+                        CustomSwitch(checked = currentPureDark, onCheckedChange = { scope.launch { DataStoreManager.savePureDark(!currentPureDark) } })
                     },
                     modifier = Modifier.clickable {
                         scope.launch { DataStoreManager.savePureDark(!currentPureDark) }
@@ -427,7 +428,7 @@ fun SharedAppearanceSettingsScreen(
                     supportingContent = { Text(text = stringResource(Strings.appearance_settings_enforce_web_page_dark_theme_description)) },
                     leadingContent = { Icon(painterResource(Drawables.syringe), contentDescription = "Localized description") },
                     trailingContent = {
-                        Switch(checked = webViewDark, onCheckedChange = { scope.launch { DataStoreManager.saveWebViewDark(!webViewDark) } })
+                        CustomSwitch(checked = webViewDark, onCheckedChange = { scope.launch { DataStoreManager.saveWebViewDark(!webViewDark) } })
                     },
                     modifier = Modifier.clickable {
                         scope.launch { DataStoreManager.saveWebViewDark(!webViewDark) }
@@ -640,7 +641,7 @@ fun SharedAppearanceSettingsScreen(
                         ))
                     },
                     leadingContent = { MotionBlurIcon(motionBlur) },
-                    trailingContent = {  Switch(checked = motionBlur, onCheckedChange = { scope.launch { DataStoreManager.saveMotionBlur(!motionBlur) } },enabled = AppVersion.CAN_MOTION_BLUR) },
+                    trailingContent = {  CustomSwitch(checked = motionBlur, onCheckedChange = { scope.launch { DataStoreManager.saveMotionBlur(!motionBlur) } },enabled = AppVersion.CAN_MOTION_BLUR) },
                     modifier = Modifier.clickable {
                         if(AppVersion.CAN_MOTION_BLUR) {
                             scope.launch { DataStoreManager.saveMotionBlur(!motionBlur) }
@@ -661,7 +662,7 @@ fun SharedAppearanceSettingsScreen(
                     modifier = Modifier.clickable {
                         scope.launch { DataStoreManager.saveHazeBlur(!blur) }
                     },
-                    trailingContent = {  Switch(checked = blur, onCheckedChange = { scope.launch { DataStoreManager.saveHazeBlur(!blur) } }) },
+                    trailingContent = {  CustomSwitch(checked = blur, onCheckedChange = { scope.launch { DataStoreManager.saveHazeBlur(!blur) } }) },
                )
                 PaddingHorizontalDivider()
                 TransplantListItem(
@@ -680,7 +681,7 @@ fun SharedAppearanceSettingsScreen(
                         ShaderIcon(enableLiquidGlass)
                     },
                     trailingContent = {
-                        Switch(checked = enableLiquidGlass, enabled = AppVersion.CAN_SHADER, onCheckedChange = {
+                        CustomSwitch(checked = enableLiquidGlass, enabled = AppVersion.CAN_SHADER, onCheckedChange = {
                             scope.launch {
                                 DataStoreManager.saveLiquidGlass(!enableLiquidGlass)
                             }
@@ -706,7 +707,7 @@ fun SharedAppearanceSettingsScreen(
                         Icon(painterResource(Drawables.monochrome_photos),null)
                     },
                     trailingContent = {
-                        Switch(checked = enableCameraDynamicRecord, onCheckedChange = {
+                        CustomSwitch(checked = enableCameraDynamicRecord, onCheckedChange = {
                             scope.launch {
                                 DataStoreManager.saveCameraDynamicRecord(!enableCameraDynamicRecord)
                             }
@@ -794,7 +795,7 @@ fun SharedAppearanceSettingsScreen(
                         Text(stringResource(Strings.appearance_settings_transition_splash_description))
                     },
                     trailingContent = {
-                        Switch(checked = enableNavSplashScreen, onCheckedChange = {
+                        CustomSwitch(checked = enableNavSplashScreen, onCheckedChange = {
                             scope.launch {
                                 DataStoreManager.saveNavSplashScreen(!enableNavSplashScreen)
                             }
@@ -811,7 +812,7 @@ fun SharedAppearanceSettingsScreen(
                             Text("过渡时使大多数容器带有一镜到底的连贯效果")
                         },
                         trailingContent = {
-                            Switch(checked = enableContainerShare, onCheckedChange = {
+                            CustomSwitch(checked = enableContainerShare, onCheckedChange = {
                                 scope.launch {
                                     DataStoreManager.saveContainerShare(!enableContainerShare)
                                 }
@@ -857,7 +858,7 @@ fun SharedAppearanceSettingsScreen(
                                 Text("过渡时容器先变为圆形，再变为最终形状")
                             },
                             trailingContent = {
-                                Switch(checked = enableQuadraticCornerLerp, onCheckedChange = {
+                                CustomSwitch(checked = enableQuadraticCornerLerp, onCheckedChange = {
                                     scope.launch {
                                         DataStoreManager.saveQuadraticCornerLerp(!enableQuadraticCornerLerp)
                                     }
@@ -872,7 +873,7 @@ fun SharedAppearanceSettingsScreen(
                                 Text(stringResource(Strings.appearance_settings_transition_extension_description))
                             },
                             trailingContent = {
-                                Switch(checked = useDoubleExtension, onCheckedChange = {
+                                CustomSwitch(checked = useDoubleExtension, onCheckedChange = {
                                     scope.launch {
                                         DataStoreManager.saveUseDoubleExtension(!useDoubleExtension)
                                     }
@@ -944,7 +945,7 @@ fun SharedAppearanceSettingsScreen(
                         Icon(painterResource(Drawables.fiber_new),null)
                     },
                     trailingContent = {
-                        Switch(
+                        CustomSwitch(
                             checked = enableNewBottomBar,
                             onCheckedChange = {
                                 scope.launch {
@@ -974,7 +975,7 @@ fun SharedAppearanceSettingsScreen(
                         leadingContent = {
                             Icon(painterResource(Drawables.label),null)
                         },
-                        trailingContent = {  Switch(checked = showBottomBarLabel, onCheckedChange = { scope.launch { DataStoreManager.saveShowBottomBarLabel(!showBottomBarLabel) } }) },
+                        trailingContent = {  CustomSwitch(checked = showBottomBarLabel, onCheckedChange = { scope.launch { DataStoreManager.saveShowBottomBarLabel(!showBottomBarLabel) } }) },
                     )
                 } else {
                     val enablePaddingSafely by DataStoreManager.enableNewBottomBarSafelyPadding.collectAsState(initial = false)
@@ -991,7 +992,7 @@ fun SharedAppearanceSettingsScreen(
                         leadingContent = {
                             Icon(painterResource(Drawables.height),null)
                         },
-                        trailingContent = {  Switch(checked = enablePaddingSafely, onCheckedChange = { scope.launch { DataStoreManager.saveEnableNewBottomBarSafelyPadding(!enablePaddingSafely) } }) },
+                        trailingContent = {  CustomSwitch(checked = enablePaddingSafely, onCheckedChange = { scope.launch { DataStoreManager.saveEnableNewBottomBarSafelyPadding(!enablePaddingSafely) } }) },
                     )
                 }
             }
@@ -1494,7 +1495,7 @@ fun CalendarUISettings(
                     Text("显示横向的直线以标注今天的进度")
             },
             trailingContent = {
-                Switch(
+                CustomSwitch(
                     checked = enableShowCalendarTimeLine,
                     onCheckedChange = {
                         scope.launch {

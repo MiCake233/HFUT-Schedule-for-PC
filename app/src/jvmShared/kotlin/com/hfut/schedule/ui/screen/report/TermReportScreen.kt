@@ -81,6 +81,7 @@ import com.hfut.schedule.ui.component.dialog.LittleDialog
 import com.hfut.schedule.ui.component.divider.PaddingHorizontalDivider
 import com.hfut.schedule.ui.component.screen.pager.PaddingForPageControllerButton
 import com.hfut.schedule.ui.component.screen.pager.PageController
+import com.hfut.schedule.ui.component.status.CustomSwitch
 import com.hfut.schedule.ui.component.text.HazeBottomSheetTopBar
 import com.hfut.schedule.ui.nav.destination.TermReportDestination
 import com.hfut.schedule.ui.style.color.topBarTitleStyle
@@ -284,7 +285,7 @@ private fun WelcomeScreen(
                         }
                     },
                     trailingContent = {
-                        Switch(
+                        CustomSwitch(
                             checked = isGraduating,
                             onCheckedChange = { isGraduating = it }
                         )

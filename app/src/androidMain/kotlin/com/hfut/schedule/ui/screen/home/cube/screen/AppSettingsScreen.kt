@@ -59,6 +59,7 @@ import com.hfut.schedule.ui.component.dialog.DatePickerDialog
 import com.hfut.schedule.ui.component.divider.PaddingHorizontalDivider
 import com.hfut.schedule.ui.component.media.SimpleVideo
 import com.hfut.schedule.ui.component.media.checkOrDownloadVideo
+import com.hfut.schedule.ui.component.status.CustomSwitch
 import com.hfut.schedule.ui.component.text.DividerTextExpandedWith
 import com.hfut.schedule.ui.nav.destination.SettingsBackupDestination
 import com.hfut.schedule.ui.nav.destination.SettingsCalendarDestination
@@ -144,7 +145,7 @@ fun ConfigurationSettingsScreen(innerPaddings: PaddingValues, ) {
                     },
                     leadingContent = { Icon(painterResource(Drawables.swipe_left), contentDescription = "Localized description",) },
                     trailingContent = {
-                        Switch(enabled = AppInfo.CAN_PREDICTIVE,checked = enablePredictive, onCheckedChange = { scope.launch { DataStoreManager.savePredict(!enablePredictive) }})
+                        CustomSwitch(enabled = AppInfo.CAN_PREDICTIVE,checked = enablePredictive, onCheckedChange = { scope.launch { DataStoreManager.savePredict(!enablePredictive) }})
                     },
                     modifier = Modifier.clickable {
                         if(AppInfo.CAN_PREDICTIVE) {
@@ -168,7 +169,7 @@ fun ConfigurationSettingsScreen(innerPaddings: PaddingValues, ) {
                         painterResource(Drawables.search_activity),
                         contentDescription = "Localized description"
                     ) },
-                    trailingContent = { Switch(checked = enableShowOverdueFocus, onCheckedChange = {
+                    trailingContent = { CustomSwitch(checked = enableShowOverdueFocus, onCheckedChange = {
                         scope.launch {
                             DataStoreManager.saveEnableShowOverdueFocus(!enableShowOverdueFocus)
                         }
@@ -257,7 +258,7 @@ fun ConfigurationSettingsScreen(innerPaddings: PaddingValues, ) {
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        CustomSwitch(
                             checked = enableIgnoreUnjoinedGradeItems,
                             onCheckedChange = {
                                 scope.launch {
@@ -283,7 +284,7 @@ fun ConfigurationSettingsScreen(innerPaddings: PaddingValues, ) {
                         painterResource(Drawables.toll),
                         contentDescription = "Localized description"
                     ) },
-                    trailingContent = { Switch(checked = enableInfiniteWheelPicker, onCheckedChange = {
+                    trailingContent = { CustomSwitch(checked = enableInfiniteWheelPicker, onCheckedChange = {
                         scope.launch {
                             DataStoreManager.saveInfiniteWheelPicker(!enableInfiniteWheelPicker)
                         }
@@ -314,7 +315,7 @@ fun ConfigurationSettingsScreen(innerPaddings: PaddingValues, ) {
 //                        painterResource(Drawables.search_activity),
 //                        contentDescription = "Localized description"
 //                    ) },
-//                    trailingContent = { Switch(checked = enableShowOutOfDateEvent, onCheckedChange = {
+//                    trailingContent = { CustomSwitch(checked = enableShowOutOfDateEvent, onCheckedChange = {
 //                        scope.launch {
 //                            DataStoreManager.saveShowOutOdDateEvent(!enableShowOutOfDateEvent)
 //                        }
@@ -673,7 +674,7 @@ fun CalendarSettingsUI() {
                 }
             },
             trailingContent = {
-                Switch(checked = enableMergeSquare, onCheckedChange = {
+                CustomSwitch(checked = enableMergeSquare, onCheckedChange = {
                     scope.launch {
                         DataStoreManager.saveMergeSquare(!enableMergeSquare)
                     }
@@ -702,7 +703,7 @@ fun CalendarSettingsUI() {
                 Text(text = stringResource(Strings.app_settings_auto_calculate_term_description))
             },
             trailingContent = {
-                Switch(
+                CustomSwitch(
                     checked = autoTerm,
                     onCheckedChange = {
                         scope.launch {
