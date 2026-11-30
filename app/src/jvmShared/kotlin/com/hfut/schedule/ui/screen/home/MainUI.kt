@@ -170,6 +170,7 @@ import com.hfut.schedule.ui.style.color.topBarTitleStyle
 import com.hfut.schedule.ui.style.navigationBarSupplementPadding
 import com.hfut.schedule.ui.style.special.HazeBottomSheet
 import com.hfut.schedule.ui.style.special.backDropSource
+import com.hfut.schedule.ui.component.button.bottomBarV2Mask
 import com.hfut.schedule.ui.style.special.newBottomBarBlur
 import com.hfut.schedule.ui.style.special.rememberHazeBlur
 import com.hfut.schedule.ui.style.special.topBarBlur
@@ -940,31 +941,14 @@ fun MainScreen(
             if (enableNewBottomBar){
                 val useBackground = useCustomBackground && targetPage == CALENDAR
                 val paddingSafely by DataStoreManager.enableNewBottomBarSafelyPadding.collectAsState(initial = true)
-                val shape = remember(
-//                    paddingSafely
-                ) {
-//                    val corner = ScreenCornerHelper.corner
-//                    if(paddingSafely || corner == 0.dp) {
-                        CircleShape
-//                    } else {
-//                        RoundedCornerShape(corner)
-//                    }
-                }
+                val shape = remember { CircleShape }
                 Box(
                     modifier = Modifier
                         .let {
                             if (useBackground) {
                                 it
                             } else {
-                                it
-                                    .background(
-                                        Brush.verticalGradient(
-                                            colorStops = arrayOf(
-                                                0.0f to color.copy(alpha = 0f),
-                                                1.0f to color.copy(alpha = 0.95f),
-                                            )
-                                        )
-                                    )
+                                it.bottomBarV2Mask()
                             }
                         }
                 ) {
