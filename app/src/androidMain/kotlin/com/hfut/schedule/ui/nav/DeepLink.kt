@@ -142,7 +142,6 @@ val deepLinks = listOf(
      */
 
     // 无参链接 -> 有参Dest
-    DeepLink(ClassroomDestination.KEY) { ClassroomDestination("deeplink") },
     DeepLink(AverageGradeDestination.KEY) { AverageGradeDestination(true) },
     DeepLink(AllProgramsDestination.KEY) { AllProgramsDestination(true) },
     DeepLink(ExamDestination.KEY) { ExamDestination("deeplink") },
@@ -224,6 +223,10 @@ val deepLinks = listOf(
         val courseCode = uri.getQueryParameter("code")
         val classroom = uri.getQueryParameter("classroom")
         CourseDetailApiDestination(courseName,"DeepLink",courseCode,classroom)
+    },
+    DeepLink(ClassroomDestination.KEY) { uri ->
+        val keyword = uri.getQueryParameter("classroom")
+        ClassroomDestination(keyword)
     },
 )
 

@@ -6,14 +6,12 @@ import com.xah.common.ui.res.Drawables
 
 import androidx.compose.runtime.Composable
 import com.hfut.schedule.ui.nav.destination.base.NavDestination
-import com.hfut.schedule.viewmodel.network.NetWorkViewModel
-import com.xah.navigation.util.LocalNavDependencies
 import com.xah.common.ui.util.res
 
 data class ClassroomDestination(
-    val origin : String = "Search"
+    val keyword : String? = null
 ) : NavDestination() {
-    override val key = "${KEY}_$origin"
+    override val key = "${KEY}_${keyword}"
     override val title = TITLE
     override val icon = ICON
 

@@ -246,7 +246,7 @@ actual fun RenderPlatformDestination(destination: NavDestination): Boolean = whe
         }
         is com.hfut.schedule.ui.nav.destination.ClassroomDestination -> {
                     val vm = LocalNavDependencies.current.get<NetWorkViewModel>()
-                    ClassroomScreen(vm)
+                    ClassroomScreen(vm, destination.keyword)
             true
         }
         is com.hfut.schedule.ui.nav.destination.AppointmentDestination -> {
