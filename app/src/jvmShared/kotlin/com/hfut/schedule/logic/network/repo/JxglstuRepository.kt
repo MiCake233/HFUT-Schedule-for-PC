@@ -23,8 +23,8 @@ import com.hfut.schedule.network.api.model.response.json.jxglstu.JxglstuSelected
 import com.hfut.schedule.network.api.model.response.json.jxglstu.JxglstuSelectedCourseConfirmationResponse
 import com.hfut.schedule.network.api.model.response.json.jxglstu.JxglstuSelectedCourseConfirmationType
 import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuCourseSearchResponse
-import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuCourseTime
 import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuCourseTimeResponse
+import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuCourseTimeResult
 import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuLesson
 import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuTermLessonResponse
 import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuTextbook
@@ -189,8 +189,8 @@ object JxglstuRepository : JxglstuRepositoryInf {
         bizTypeIdResponse : UiStateHolder<Int>,
         selectCourseData : UiStateHolder<List<JxglstuSelectCourseResponse>>
     ) {
-        onListenStateHolderForNetwork<Int, List<JxglstuSelectCourseResponse>>(studentId, selectCourseData) { sId ->
-            onListenStateHolderForNetwork<Int, List<JxglstuSelectCourseResponse>>(
+        onListenStateHolderForNetwork(studentId, selectCourseData) { sId ->
+            onListenStateHolderForNetwork(
                 bizTypeIdResponse,
                 selectCourseData
             ) { bizTypeId ->
@@ -244,7 +244,7 @@ object JxglstuRepository : JxglstuRepositoryInf {
         studentId : UiStateHolder<Int>,
         requestIdData : UiStateHolder<String>
     ) {
-        onListenStateHolderForNetwork<Int, String>(studentId, requestIdData) { sId ->
+        onListenStateHolderForNetwork(studentId, requestIdData) { sId ->
             launchRequestState(
                 request = {
                     jxglstu.getRequestID(
@@ -267,7 +267,7 @@ object JxglstuRepository : JxglstuRepositoryInf {
         studentId : UiStateHolder<Int>,
         selectedData : UiStateHolder<List<JxglstuSelectCourseDetailResponse>>
     ) {
-        onListenStateHolderForNetwork<Int, List<JxglstuSelectCourseDetailResponse>>(studentId, selectedData) { sId ->
+        onListenStateHolderForNetwork(studentId, selectedData) { sId ->
             launchRequestState(
                 request = {
                     jxglstu.getSelectedCourse(sId.toString(), courseId.toString(), cookie)
@@ -290,7 +290,7 @@ object JxglstuRepository : JxglstuRepositoryInf {
         studentId : UiStateHolder<Int>,
         selectResultData : UiStateHolder<Pair<Boolean, String>>
     ) {
-        onListenStateHolderForNetwork<Int, Pair<Boolean, String>>(
+        onListenStateHolderForNetwork(
             studentId,
             selectResultData
         ) { sId ->
@@ -603,8 +603,13 @@ object JxglstuRepository : JxglstuRepositoryInf {
         LargeStringDataManager.save(LargeStringDataManager.getTotalCoursesKey(SemesterParser.getSemester()),json)
         updateStartDate(json)
         try {
-            return GsonInstance.fromJson(json, JxglstuTermLessonResponse::class.java)
+            return parseTermLessons(json)
         } catch (e : Exception) { throw e }
+    }
+
+    @JvmStatic
+    private fun parseTermLessons(json : String) : JxglstuTermLessonResponse {
+        return GsonInstance.fromJson(json, JxglstuTermLessonResponse::class.java)
     }
 
     override suspend fun getDatum(
@@ -679,7 +684,7 @@ object JxglstuRepository : JxglstuRepositoryInf {
         }
     }
 
-    override suspend fun getLessonTimes(cookie: String,timeCampusId : Int,holder : UiStateHolder<List<JxglstuCourseTime>>) =
+    override suspend fun getLessonTimes(cookie: String,timeCampusId : Int,holder : UiStateHolder<JxglstuCourseTimeResult>) =
         launchRequestState(
             holder = holder,
             request = {
@@ -688,18 +693,43 @@ object JxglstuRepository : JxglstuRepositoryInf {
                     JxglstuService.LessonTimeRequest(timeCampusId)
                 )
             },
-            transformSuccess = { _, json -> parseLessonTimes(json) }
+            transformSuccess = { _, json -> parseLessonTimes(json,timeCampusId) }
         )
     @JvmStatic
-    private suspend fun parseLessonTimes(result: String) : List<JxglstuCourseTime> =
+    private suspend fun parseLessonTimes(result: String,id : Int) : JxglstuCourseTimeResult =
         withContext(Dispatchers.IO) {
-            DataStoreManager.saveCourseTable(result)
+            LargeStringDataManager.save(LargeStringDataManager.getRestTableKey(id), result)
             return@withContext try {
-                GsonInstance.fromJson(result, JxglstuCourseTimeResponse::class.java).result.courseUnitList
+                parseLessonTimes(result)
             } catch (e: Exception) {
                 throw e
             }
         }
+
+    @JvmStatic
+    fun parseLessonTimes(result: String) : JxglstuCourseTimeResult {
+        val data = GsonInstance.fromJson(result, JxglstuCourseTimeResponse::class.java).result
+        return data.copy(
+            nameZh = data.nameZh.replace("课表布局","作息")
+        )
+    }
+
+    @JvmStatic
+    suspend fun getLessonTimesFromCache() : JxglstuCourseTimeResult? {
+        try {
+            val coursesJson = LargeStringDataManager.read(LargeStringDataManager.getTotalCoursesKey(SemesterParser.getSemester())) ?: return null
+            val timeTableLayoutId =  withContext(Dispatchers.Default) {
+                parseTermLessons(coursesJson).timeTableLayoutId
+            }
+            val json = LargeStringDataManager.read(LargeStringDataManager.getRestTableKey(timeTableLayoutId)) ?: return null
+            return withContext(Dispatchers.Default) {
+                parseLessonTimes(json)
+            }
+        } catch (e : Exception) {
+            LogUtil.error(e)
+            return null
+        }
+    }
 
     override suspend fun getProgram(
         cookie: String,
@@ -925,11 +955,11 @@ object JxglstuRepository : JxglstuRepositoryInf {
         emptyMap()
     }
 
-    override fun parseDatumCourse(result: String) : List<JxglstuLesson> = try {
+    override fun parseDatumCourse(result: String) = try {
         GsonInstance.fromJson(result, JxglstuTermLessonResponse::class.java).lessons
     } catch (e : Exception) {
         LogUtil.error(e)
-        emptyList<JxglstuLesson>()
+        emptyList()
     }
 
 
