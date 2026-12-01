@@ -8,16 +8,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import com.hfut.schedule.logic.platform.PlatformFeatures
+import com.hfut.schedule.logic.util.other.AppInfo
+import com.hfut.schedule.logic.util.sys.showToast
 import com.xah.common.ui.res.Drawables
 import com.xah.common.ui.res.painterResource
-import com.hfut.schedule.logic.util.storage.kv.DataStoreManager
 import com.hfut.schedule.logic.util.sys.JumpTransitionEffectWallpaper
 import com.hfut.schedule.ui.component.container.CardListItem
 import com.hfut.schedule.ui.component.container.CustomCard
@@ -28,7 +26,6 @@ import com.hfut.schedule.ui.component.text.DividerTextExpandedWith
 import com.hfut.schedule.ui.util.state.GlobalUiStateHolder
 import com.xah.common.ui.style.padding.InnerPaddingHeight
 import com.xah.navigation.util.LocalNavController
-import kotlinx.coroutines.launch
 import com.hfut.schedule.ui.nav.destination.SettingsAppearancePlatformDestination
 
 @Composable
@@ -40,7 +37,7 @@ fun LabScreen(innerPadding : PaddingValues) {
         CardListItem(
             color = MaterialTheme.colorScheme.surface,
             headlineContent = {
-                Text("本页面功能不代表最终是否正式使用，可能会随后续版本重新调整")
+                Text("本页面功能可能存在稳定性问题，且不代表最终是否正式使用，可能会随后续版本重新调整")
             },
             leadingContent = {
                 Icon(painterResource(Drawables.info),null)
@@ -74,23 +71,40 @@ fun LabScreen(innerPadding : PaddingValues) {
                 PaddingHorizontalDivider()
                 TransplantListItem(
                     headlineContent = {
-                        Text("Theme AB实验")
+                        Text("聚合日程 (Beta)")
+                    },
+                    supportingContent = {
+                        Text(PlatformFeatures.DESKTOP_UNSUPPORTED)
                     },
                     leadingContent = {
-                        Icon(painterResource(Drawables.label),null)
-                    },
-                    trailingContent = {
-                        CustomSwitch(
-                            checked = GlobalUiStateHolder.ab,
-                            onCheckedChange = {
-                                GlobalUiStateHolder.ab = !GlobalUiStateHolder.ab
-                            }
-                        )
+                        Icon(painterResource(Drawables.calendar), null)
                     },
                     modifier = Modifier.clickable {
-                        GlobalUiStateHolder.ab = !GlobalUiStateHolder.ab
+                        showToast(PlatformFeatures.DESKTOP_UNSUPPORTED)
                     }
                 )
+                if(AppInfo.isDev) {
+                    PaddingHorizontalDivider()
+                    TransplantListItem(
+                        headlineContent = {
+                            Text("AB实验")
+                        },
+                        leadingContent = {
+                            Icon(painterResource(Drawables.label),null)
+                        },
+                        trailingContent = {
+                            CustomSwitch(
+                                checked = GlobalUiStateHolder.ab,
+                                onCheckedChange = {
+                                    GlobalUiStateHolder.ab = !GlobalUiStateHolder.ab
+                                }
+                            )
+                        },
+                        modifier = Modifier.clickable {
+                            GlobalUiStateHolder.ab = !GlobalUiStateHolder.ab
+                        }
+                    )
+                }
             }
         }
         InnerPaddingHeight(innerPadding,false)

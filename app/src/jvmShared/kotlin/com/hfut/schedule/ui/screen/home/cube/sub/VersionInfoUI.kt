@@ -44,6 +44,7 @@ import com.hfut.schedule.ui.nav.destination.AiDestination
 import com.hfut.schedule.ui.nav.destination.PersonInfoDestination
 import com.hfut.schedule.ui.nav.destination.AppointmentDestination
 import com.hfut.schedule.ui.nav.destination.SettingsAppearancePlatformDestination
+import com.hfut.schedule.ui.nav.destination.SettingsLabDestination
 import com.hfut.schedule.ui.nav.destination.TrackDestination
 import com.hfut.schedule.ui.nav.destination.VersionInfoDestination
 import com.hfut.schedule.ui.nav.destination.WorkAndRestDestination
@@ -73,11 +74,12 @@ fun VersionInfo() {
         UpdateItems("新增 社区预约","位于 查询中心-社区预约",to = To.Screen(AppointmentDestination))
         UpdateItems("新增 校友平台的入口","位于 查询中心-校友平台")
         UpdateItems("新增 课程表使用背景时支持自定义深浅色","位于 选项-外观-课程表-深浅色",to = To.Screen(SettingsAppearancePlatformDestination))
+        UpdateItems("新增 聚合日程(Beta)","位于 选项-实验室。新编辑器依赖 Android 返回手势，当前标注为暂不支持", to = To.Screen(SettingsLabDestination))
         UpdateItems("重构 作息，抛弃旧的智慧社区数据源","需重新刷新登录后可用，位于 查询中心-作息", to = To.Screen(WorkAndRestDestination()))
         UpdateItems("修复 指间工大、教务处通知公告在新底栏下的避让Bug")
         UpdateItems("优化 新底栏的显示可读性")
         UpdateItems("优化 课程表与空教室时间线的显示可读性")
-//        UpdateItems("重构 新增日程","支持一次性添加若干时间段、选择日期时支持多选若干天",to = To.Screen(AddEventDestination(origin = VersionInfoDestination.key)))
+        UpdateItems("优化 课程详情中对于教室查询的跳转处理", developers = listOf("KYLeonis", Constant.GITHUB_DEVELOPER_NAME))
 //        UpdateItems("新增 语言切换功能","位于 选项-偏好与配置-语言，支持中英文",to = To.Screen(SettingsConfigurationDestination))
 //        UpdateItems("新增 允许在课程表显示日历账户的日程")
 //        UpdateItems("新增 支持接入大模型帮助创建日程","位于右上角彩色图标",to = To.Screen(AddEventDestination()))

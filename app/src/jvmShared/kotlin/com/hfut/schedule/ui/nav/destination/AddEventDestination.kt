@@ -1,8 +1,7 @@
 package com.hfut.schedule.ui.nav.destination
 
-import com.xah.common.ui.res.Strings
-
 import com.xah.common.ui.res.Drawables
+import com.xah.common.ui.res.Strings
 
 import androidx.compose.runtime.Composable
 import com.hfut.schedule.ui.nav.destination.base.NavDestination
@@ -11,17 +10,17 @@ import com.xah.common.ui.util.res
 import com.xah.common.ui.util.text
 
 data class AddEventDestination(
-    val id : Int? = null,
-    val origin : String? = null,
-    val enableCopy : Boolean = false,
-    val isSupabase : Boolean = false
+    val id: Int? = null,
+    val origin: String? = null,
+    val enableCopy: Boolean = false,
+    val isSupabase: Boolean = false
 ) : NavDestination() {
     override val key: String = "${KEY}_${origin}_${id}_${isSupabase}_${enableCopy}"
     override val title: UiText = text(
-        if(id == null) "添加日程" else "修改日程"
+        if (id == null) "添加日程" else "修改日程"
     )
-    override val description = if(id == null) null else "日程id: $id"
-    override val icon = if(id == null) ADD_ICON else EDIT_ICON
+    override val description = if (id == null) null else "日程id: $id"
+    override val icon = if (id == null) ADD_ICON else EDIT_ICON
 
     companion object {
         const val KEY = "add_event"
