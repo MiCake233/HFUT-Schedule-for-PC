@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,7 +15,6 @@ import com.hfut.schedule.logic.util.other.AppInfo
 import com.hfut.schedule.logic.util.sys.showToast
 import com.xah.common.ui.res.Drawables
 import com.xah.common.ui.res.painterResource
-import com.hfut.schedule.logic.util.sys.JumpTransitionEffectWallpaper
 import com.hfut.schedule.ui.component.container.CardListItem
 import com.hfut.schedule.ui.component.container.CustomCard
 import com.hfut.schedule.ui.component.container.TransplantListItem
@@ -25,13 +23,8 @@ import com.hfut.schedule.ui.component.status.CustomSwitch
 import com.hfut.schedule.ui.component.text.DividerTextExpandedWith
 import com.hfut.schedule.ui.util.state.GlobalUiStateHolder
 import com.xah.common.ui.style.padding.InnerPaddingHeight
-import com.xah.navigation.util.LocalNavController
-import com.hfut.schedule.ui.nav.destination.SettingsAppearancePlatformDestination
-
 @Composable
 fun LabScreen(innerPadding : PaddingValues) {
-    val navController = LocalNavController.current
-
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         InnerPaddingHeight(innerPadding,true)
         CardListItem(
@@ -45,30 +38,6 @@ fun LabScreen(innerPadding : PaddingValues) {
         )
         DividerTextExpandedWith("开关") {
             CustomCard(color = MaterialTheme.colorScheme.surface) {
-                TransplantListItem(
-                    headlineContent = {
-                        Text("底栏新样式")
-                    },
-                    supportingContent = {
-                        Text("已转正至外观设置，本入口将被移除")
-                    },
-                    leadingContent = {
-                        Icon(painterResource(Drawables.label),null)
-                    },
-                    trailingContent = {
-                        FilledTonalIconButton(
-                            onClick = {
-                                navController.push(SettingsAppearancePlatformDestination, effect = JumpTransitionEffectWallpaper())
-                            }
-                        ) {
-                            Icon(painterResource(Drawables.forward),null)
-                        }
-                    },
-                    modifier = Modifier.clickable {
-                        navController.push(SettingsAppearancePlatformDestination, effect = JumpTransitionEffectWallpaper())
-                    }
-                )
-                PaddingHorizontalDivider()
                 TransplantListItem(
                     headlineContent = {
                         Text("聚合日程 (Beta)")

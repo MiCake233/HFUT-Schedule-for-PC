@@ -123,6 +123,7 @@ import com.hfut.schedule.ui.component.button.BottomTextButtonGroupWithoutPadding
 import com.hfut.schedule.ui.component.button.CardBottomButton
 import com.hfut.schedule.ui.component.button.LargeButton
 import com.hfut.schedule.ui.component.button.LiquidButton
+import com.hfut.schedule.ui.component.button.NoPadding
 import com.hfut.schedule.ui.component.button.TopBarNavigationIcon
 import com.hfut.schedule.ui.component.container.CARD_NORMAL_DP
 import com.hfut.schedule.ui.component.container.CardListItem
@@ -1033,7 +1034,6 @@ fun AddEventUI(
                     FilledTonalButton (
                         onClick = {
                             showDevelopingToast()
-//                            timeParts.add(TimePart())
                         },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = APP_HORIZONTAL_DP),
                         shape = MaterialTheme.shapes.medium,
