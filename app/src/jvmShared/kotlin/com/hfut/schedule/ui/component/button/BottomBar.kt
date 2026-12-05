@@ -4,6 +4,7 @@ import com.hfut.schedule.ui.component.button.PlatformBackdrop
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -32,12 +33,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.xah.common.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.hfut.schedule.logic.util.storage.kv.DataStoreManager
 import com.hfut.schedule.ui.component.container.CARD_NORMAL_DP
+import com.hfut.schedule.ui.component.container.cardNormalColor
 import com.hfut.schedule.ui.model.ExperimentalNavigationBarApi
 import com.hfut.schedule.ui.model.NavigationBarIcon
 import com.hfut.schedule.ui.model.NavigationBarItemData
@@ -51,6 +54,7 @@ import com.hfut.schedule.ui.util.isThemeDark
 import com.hfut.schedule.ui.util.navigation.isCurrentRouteWithoutArgs
 import com.hfut.schedule.ui.util.navigation.navigateForBottomBar
 import com.sharednav.common.helper.ScreenCornerHelper
+import com.sharednav.common.modifier.defaultMask
 import com.xah.common.logic.util.EMPTY_STRING
 import com.xah.common.ui.style.APP_HORIZONTAL_DP
 import com.xah.common.ui.style.color.ShimmerAngle
@@ -242,47 +246,23 @@ fun HazeBottomBarV2(
     val enableNewBottomBar by DataStoreManager.enableNewBottomBar.collectAsState(initial = false)
     if (enableNewBottomBar){
         val paddingSafely by DataStoreManager.enableNewBottomBarSafelyPadding.collectAsState(initial = true)
-        val shape = remember(
-//            paddingSafely
-        ) {
-//            val corner = ScreenCornerHelper.corner
-//            if(paddingSafely || corner == 0.dp) {
-                CircleShape
-//            } else {
-//                RoundedCornerShape(corner)
-//            }
-        }
+        val shape = remember { CircleShape }
         Box(
-            modifier = Modifier
+            modifier = Modifier.bottomBarV2Mask()
         ) {
-            Spacer(
-                modifier = Modifier
-                    .newBottomBarBlur(hazeState,color)
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .height(APP_HORIZONTAL_DP * if(paddingSafely) 1.75f else 1f)
-            )
             @OptIn(ExperimentalNavigationBarApi::class)
             (com.hfut.schedule.ui.model.NavigationBar(
                 enabled = enabled,
-                hazeState = hazeState,
+                hazeState = null,
                 hapticsEnabled = false,
                 aimAssist = true,
                 elevation = 0.dp,
                 itemHorizontalPadding = 0.dp,
                 indicatorBlur = 2.dp,
-                indicatorColor =
-                    (
-                            if(isThemeDark())
-                                MaterialTheme.colorScheme.secondaryContainer
-                            else
-                                MaterialTheme.colorScheme.surfaceBright
-                    ).copy(.8f),
+                indicatorColor = MaterialTheme.colorScheme.primary.copy(.1f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 hazeModifier = Modifier
-                    .bottomBarBackDrop(backdrop, shape = shape)
-//                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(.25f))
+                    .bottomBarBackDrop(backdrop, shape)
                     .let {
                         if (enabled) {
                             it
@@ -324,4 +304,21 @@ fun HazeBottomBarV2(
     } else {
         HazeBottomBar(hazeState,list,navController,enabled,color)
     }
+}
+
+@Composable
+fun Modifier.bottomBarV2Mask(): Modifier {
+    val maskColor = if(isThemeDark()) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    return this.background(
+        Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to maskColor.copy(alpha = 0f),
+                1.0f to maskColor.copy(alpha = 0.9f),
+            )
+        )
+    )
 }

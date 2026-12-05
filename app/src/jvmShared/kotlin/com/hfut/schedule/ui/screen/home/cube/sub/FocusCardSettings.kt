@@ -64,6 +64,7 @@ import com.hfut.schedule.ui.component.container.CustomCard
 import com.hfut.schedule.ui.component.container.TransplantListItem
 import com.hfut.schedule.ui.component.container.cardNormalColor
 import com.hfut.schedule.ui.component.divider.PaddingHorizontalDivider
+import com.hfut.schedule.ui.component.status.CustomSwitch
 import com.hfut.schedule.ui.component.text.DividerTextExpandedWith
 import com.hfut.schedule.ui.component.text.HazeBottomSheetTopBar
 import com.hfut.schedule.ui.model.choice.GradeAutoCheckMode
@@ -129,7 +130,7 @@ fun FocusCardSettings(innerPadding : PaddingValues) {
                     headlineContent = { Text(text = "一卡通")} ,
                     leadingContent = { Icon(painter = painterResource(id = Drawables.credit_card), contentDescription = EMPTY_STRING)},
                     trailingContent = {
-                        Switch(
+                        CustomSwitch(
                             checked = enableShowFocusSchoolCard,
                             onCheckedChange = {
                                 scope.launch {
@@ -189,7 +190,7 @@ fun FocusCardSettings(innerPadding : PaddingValues) {
                         }
                     },
                     trailingContent = {
-                        Switch(
+                        CustomSwitch(
                             checked = enableShowFocusElectric,
                             onCheckedChange = {
                                 scope.launch {
@@ -204,7 +205,7 @@ fun FocusCardSettings(innerPadding : PaddingValues) {
                     headlineContent = { Text(text = "校园网")} ,
                     leadingContent = { Icon(painter = painterResource(id = Drawables.net), contentDescription = EMPTY_STRING)},
                     trailingContent = {
-                        Switch(
+                        CustomSwitch(
                             checked = enableShowFocusSchoolNet,
                             onCheckedChange = {
                                 scope.launch {
@@ -220,7 +221,7 @@ fun FocusCardSettings(innerPadding : PaddingValues) {
                     supportingContent = { Text(text = "明日早八,临近课程,催还图书,临近考试")},
                     leadingContent = { Icon(painter = painterResource(id = Drawables.sentiment_very_satisfied), contentDescription = EMPTY_STRING)},
                     trailingContent = {
-                        Switch(
+                        CustomSwitch(
                             checked = enableShowFocusToday,
                             onCheckedChange = {
                                 scope.launch {
@@ -234,13 +235,13 @@ fun FocusCardSettings(innerPadding : PaddingValues) {
                 TransplantListItem(
                     headlineContent = { Text(text = "气象预警")} ,
                     leadingContent = { Icon(painter = painterResource(id = Drawables.warning), contentDescription = EMPTY_STRING)},
-                    trailingContent = { Switch(checked = enableShowFocusWeatherWarn, onCheckedChange = { scope.launch { DataStoreManager.saveFocusShowWeatherWarn(!enableShowFocusWeatherWarn) } })}
+                    trailingContent = { CustomSwitch(checked = enableShowFocusWeatherWarn, onCheckedChange = { scope.launch { DataStoreManager.saveFocusShowWeatherWarn(!enableShowFocusWeatherWarn) } })}
                 )
                 PaddingHorizontalDivider()
                 TransplantListItem(
                     headlineContent = { Text(text = "调休提示")} ,
                     leadingContent = { Icon(painter = painterResource(id = Drawables.beach_access), contentDescription = EMPTY_STRING)},
-                    trailingContent = { Switch(checked = true, onCheckedChange = { }, enabled = false)}
+                    trailingContent = { CustomSwitch(checked = true, onCheckedChange = { }, enabled = false)}
                 )
                 PaddingHorizontalDivider()
                 TransplantListItem(
@@ -360,8 +361,9 @@ fun FocusCard(
                             enter = AppAnimationManager.fadeAnimation.enter
                         ) {
                             with(list[0]) {
+                                val lifeDest = LifeDestination()
                                 SharedContainer(
-                                    key = LifeDestination.key,
+                                    key = lifeDest.key,
                                     shape = MaterialTheme.shapes.medium.copy(
                                         topStart = CornerSize(0.dp),
                                         topEnd = CornerSize(0.dp),
@@ -374,7 +376,7 @@ fun FocusCard(
                                         overlineContent = { Text(typeName)},
                                         leadingContent = { Icon(painterResource(Drawables.temp_preferences_eco),null)},
                                         modifier = Modifier.clickable {
-                                            navController.push(LifeDestination)
+                                            navController.push(lifeDest)
                                         },
                                     )
                                 }

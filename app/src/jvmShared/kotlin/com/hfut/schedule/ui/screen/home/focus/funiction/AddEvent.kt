@@ -58,6 +58,7 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.OutlinedCard
@@ -83,9 +84,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.xah.common.ui.res.Drawables
@@ -120,6 +123,7 @@ import com.hfut.schedule.ui.component.button.BottomTextButtonGroupWithoutPadding
 import com.hfut.schedule.ui.component.button.CardBottomButton
 import com.hfut.schedule.ui.component.button.LargeButton
 import com.hfut.schedule.ui.component.button.LiquidButton
+import com.hfut.schedule.ui.component.button.NoPadding
 import com.hfut.schedule.ui.component.button.TopBarNavigationIcon
 import com.hfut.schedule.ui.component.container.CARD_NORMAL_DP
 import com.hfut.schedule.ui.component.container.CardListItem
@@ -136,6 +140,7 @@ import com.hfut.schedule.ui.component.icon.BrushIcon
 import com.hfut.schedule.ui.component.icon.LoadingIcon
 import com.hfut.schedule.ui.component.input.CustomTextField
 import com.hfut.schedule.ui.component.input.WheelPicker
+import com.hfut.schedule.ui.component.status.CustomSwitch
 import com.hfut.schedule.ui.component.status.StatusIcon
 import com.hfut.schedule.ui.component.text.DividerText
 import com.hfut.schedule.ui.component.text.DividerTextExpandedWith
@@ -143,6 +148,7 @@ import com.hfut.schedule.ui.nav.destination.AddEventDestination
 import com.hfut.schedule.ui.nav.destination.AiDestination
 import com.hfut.schedule.ui.nav.destination.SupabaseDestination
 import com.hfut.schedule.ui.nav.destination.SupabaseLoginDestination
+import com.hfut.schedule.ui.nav.effect.ControlCenterTransitionEffect
 import com.hfut.schedule.ui.screen.home.calendar.common.dateToWeek
 import com.hfut.schedule.ui.screen.home.calendar.common.numToChinese
 import com.hfut.schedule.ui.screen.home.search.function.jxglstu.person.getPersonInfo
@@ -152,6 +158,7 @@ import com.hfut.schedule.ui.screen.supabase.home.getInsertedEventId
 import com.hfut.schedule.ui.screen.supabase.login.loginSupabaseWithCheck
 import com.hfut.schedule.ui.style.appNavigationBarPadding
 import com.hfut.schedule.ui.style.color.textFiledTransplant
+import com.hfut.schedule.ui.style.color.topBarTitleStyle
 import com.hfut.schedule.ui.style.special.backDropSource
 import com.hfut.schedule.ui.style.special.rememberHazeBlur
 import com.hfut.schedule.ui.style.special.topBarBlur
@@ -174,7 +181,10 @@ import com.xah.common.ui.style.color.topBarTransplantColor
 import com.xah.common.ui.style.padding.InnerPaddingHeight
 import com.xah.common.ui.style.padding.navigationBarHeightPadding
 import com.xah.common.ui.util.text
+import com.xah.navigation.anim.effect.IslandTransitionEffect
+import com.xah.navigation.anim.effect.RollTransitionEffect
 import com.xah.navigation.model.action.LaunchMode
+import com.xah.navigation.model.anim.effect.sub.Rotation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -308,7 +318,8 @@ fun AddEventScreen(
                     Text(
                         if(eventId <= 0) "添加${platformText}日程"
                         else if(enableCopy) "复制${platformText}日程"
-                        else "修改${platformText}日程"
+                        else "修改${platformText}日程",
+                        style = topBarTitleStyle(),
                     )
                 },
                 navigationIcon = {
@@ -318,6 +329,8 @@ fun AddEventScreen(
                     if(eventId <= 0) {
                         LiquidButton(
                             onClick = {
+                                showDevelopingToast()
+                                /*
                                 navController.push(
                                     AiDestination(
                                         """
@@ -349,8 +362,15 @@ fun AddEventScreen(
                                         环境变量：
                                         1.现在时间：${DateTimeManager.Date_yyyy_MM_dd} ${DateTimeManager.Time_HH_MM}
                                         """.trimIndent()
+                                    ),
+                                    effect = IslandTransitionEffect(
+                                        position = TransformOrigin(1f,0f),
+                                        rotation = Rotation(z = 30f)
                                     )
+//                                    launchMode = LaunchMode.Push(keepPreviousAlive = true),
+//                                    effect = ControlCenterTransitionEffect()
                                 )
+                                 */
                             },
                             isCircle = true,
                             backdrop = backDrop
@@ -1014,7 +1034,6 @@ fun AddEventUI(
                     FilledTonalButton (
                         onClick = {
                             showDevelopingToast()
-//                            timeParts.add(TimePart())
                         },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = APP_HORIZONTAL_DP),
                         shape = MaterialTheme.shapes.medium,
@@ -1300,7 +1319,7 @@ fun AddEventUI(
                 CardListItem(
                     headlineContent = { Text("同时克隆卡片至本地")},
                     supportingContent = { Text(if(isClone)"上传卡片时，同时添加入本地聚焦当中" else "仅共享卡片 自己无需使用")},
-                    trailingContent = { Switch(checked = isClone, onCheckedChange = { ch -> isClone = ch }) },
+                    trailingContent = { CustomSwitch(checked = isClone, onCheckedChange = { ch -> isClone = ch }) },
                     modifier = Modifier.clickable { isClone = !isClone }
                 )
                 Spacer(Modifier.height(5.dp))

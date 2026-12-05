@@ -52,6 +52,7 @@ import com.xah.common.ui.style.align.RowHorizontal
 import com.xah.container.util.LocalSharedRegistrySafely
 import com.xah.floating.util.LocalFloatingControllerSafely
 import com.xah.navigation.util.LocalNavControllerSafely
+import com.xah.navigation.util.LocalNavStackEntry
 import com.xah.shader.state.shaderSource
 import dev.chrisbanes.haze.HazeEffectScope
 import dev.chrisbanes.haze.HazeProgressive
@@ -80,7 +81,8 @@ fun enableEffect() : Boolean {
     val navController = LocalNavControllerSafely.current
     val floatingController = LocalFloatingControllerSafely.current
     val registry = LocalSharedRegistrySafely.current
-    if(navController?.currentDestination is ControlCenterDestination) {
+    val destination = LocalNavStackEntry.current
+    if(navController?.previousIsAlive == true && navController.current != destination) {
         return false
     }
     if(navController?.isTransitioning == true) {
@@ -245,7 +247,6 @@ fun Modifier.topBarBlur(
 fun Modifier.backDropSource(
     backdrop : ShaderState
 ): Modifier {
-    val isTransitioning = LocalNavControllerSafely.current?.isTransitioning ?: false
     val enableEffect = enableEffect()
     val enableLiquidGlass by DataStoreManager.enableLiquidGlass.collectAsState(initial = AppInfo.CAN_SHADER)
     return if(enableLiquidGlass && enableEffect) {
@@ -258,7 +259,6 @@ fun Modifier.backDropSource(
 fun Modifier.backDropSource(
     backdrop : PlatformBackdrop
 ): Modifier {
-    val isTransitioning = LocalNavControllerSafely.current?.isTransitioning ?: false
     val enableEffect = enableEffect()
     val enableLiquidGlass by DataStoreManager.enableLiquidGlass.collectAsState(initial = AppInfo.CAN_SHADER)
     return if(enableLiquidGlass && enableEffect) {

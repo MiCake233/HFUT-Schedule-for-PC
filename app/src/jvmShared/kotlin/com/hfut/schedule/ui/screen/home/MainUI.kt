@@ -59,10 +59,11 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,13 +71,12 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -124,6 +124,7 @@ import com.hfut.schedule.ui.component.button.SpecialBottomBar
 import com.hfut.schedule.ui.component.button.TopBarNavigationIcon
 import com.hfut.schedule.ui.component.button.bottomBarBackDrop
 import com.hfut.schedule.ui.component.button.calendarSquareBackDrop
+import com.hfut.schedule.ui.component.button.containerBackDrop
 import com.hfut.schedule.ui.component.container.CARD_NORMAL_DP
 import com.hfut.schedule.ui.component.container.CustomCard
 import com.hfut.schedule.ui.component.container.TransplantListItem
@@ -165,13 +166,17 @@ import com.hfut.schedule.ui.screen.home.search.function.jxglstu.person.getPerson
 import com.hfut.schedule.ui.screen.home.search.function.jxglstu.totalCourse.TotalCourseDataSource
 import com.hfut.schedule.ui.screen.home.search.function.my.notification.calculatedReadNotificationCount
 import com.hfut.schedule.ui.style.color.textFiledTransplant
+import com.hfut.schedule.ui.style.color.topBarTitleStyle
 import com.hfut.schedule.ui.style.navigationBarSupplementPadding
 import com.hfut.schedule.ui.style.special.HazeBottomSheet
 import com.hfut.schedule.ui.style.special.backDropSource
+import com.hfut.schedule.ui.component.button.bottomBarV2Mask
 import com.hfut.schedule.ui.style.special.newBottomBarBlur
 import com.hfut.schedule.ui.style.special.rememberHazeBlur
 import com.hfut.schedule.ui.style.special.topBarBlur
 import com.hfut.schedule.ui.theme.warnColor
+import com.hfut.schedule.ui.model.choice.ColorMode
+import com.hfut.schedule.ui.theme.CalendarBackgroundTheme
 import com.hfut.schedule.ui.util.isThemeDark
 import com.hfut.schedule.ui.util.nav2Composable
 import com.hfut.schedule.ui.util.navigation.AppAnimationManager
@@ -194,7 +199,6 @@ import com.xah.common.ui.style.color.TransparentSystemBars
 import com.xah.common.ui.style.color.shimmerEffect
 import com.xah.common.ui.style.color.topBarTransplantColor
 import com.xah.common.ui.style.mask
-import com.xah.common.ui.style.padding.getNavigationBarHeight
 import com.xah.container.component.base.SharedContainer
 import com.xah.floating.util.LocalFloatingController
 import com.xah.navigation.anim.effect.Direction
@@ -342,6 +346,8 @@ fun MainScreen(
 
     val customBackground by DataStoreManager.customBackground.collectAsState(initial = EMPTY_STRING)
     val useCustomBackground = customBackground != EMPTY_STRING
+    val inCustomBackgroundCalendar = targetPage == CALENDAR && useCustomBackground
+    val currentColorModeIndex by DataStoreManager.colorModeForCalendar.collectAsState(initial = ColorMode.AUTO.code)
     var zhiJianStudentId by rememberSaveable { mutableStateOf(getPersonInfo().getStudentIdFinally() ?: EMPTY_STRING) }
     // 捏合手势
     val scaleFactor = rememberSaveable { mutableFloatStateOf(1f) } // 捏合手势缩放因子
@@ -379,6 +385,17 @@ fun MainScreen(
         )
     }
 
+    CalendarBackgroundTheme(
+        forceDark = if (inCustomBackgroundCalendar) {
+            when (currentColorModeIndex) {
+                ColorMode.DARK.code -> true
+                ColorMode.LIGHT.code -> false
+                else -> null
+            }
+        } else {
+            null
+        }
+    ) {
     Scaffold (
         modifier = Modifier.let {
             if (targetPage != CALENDAR) {
@@ -407,7 +424,7 @@ fun MainScreen(
                         },
                     ) {
                         Icon(
-                            painterResource(AddEventDestination.ICON),
+                            painterResource(AddEventDestination.ADD_ICON),
                             "Add Button",
                         )
                     }
@@ -444,7 +461,8 @@ fun MainScreen(
                         title = {
                             ScrollText(
                                 topBarText(targetPage),
-                                modifier = Modifier.controlCenterDrag()
+                                modifier = Modifier.controlCenterDrag(),
+                                style = topBarTitleStyle()
                             )
                         },
                         actions = {
@@ -745,7 +763,7 @@ fun MainScreen(
                             },
                         )
                         if(swapUI == CourseType.ZHI_JIAN.code) {
-                            ZhiJianSearchBar(backdrop,zhiJianStudentId,showAll) {
+                            ZhiJianSearchBar(backdrop,true,zhiJianStudentId,showAll) {
                                 zhiJianStudentId = it
                             }
                         }
@@ -756,7 +774,8 @@ fun MainScreen(
                             title = {
                                 ScrollText(
                                     topBarText(CALENDAR),
-                                    modifier = Modifier.controlCenterDrag()
+                                    modifier = Modifier.controlCenterDrag(),
+                                    style = topBarTitleStyle()
                                 )
                             },
                             actions = {
@@ -822,7 +841,7 @@ fun MainScreen(
                             },
                         )
                         if(swapUI == CourseType.ZHI_JIAN.code) {
-                            ZhiJianSearchBar(null,zhiJianStudentId,showAll) {
+                            ZhiJianSearchBar(backdrop,false,zhiJianStudentId,showAll) {
                                 zhiJianStudentId = it
                             }
                         }
@@ -922,19 +941,18 @@ fun MainScreen(
             if (enableNewBottomBar){
                 val useBackground = useCustomBackground && targetPage == CALENDAR
                 val paddingSafely by DataStoreManager.enableNewBottomBarSafelyPadding.collectAsState(initial = true)
-                val shape = remember(
-//                    paddingSafely
-                ) {
-//                    val corner = ScreenCornerHelper.corner
-//                    if(paddingSafely || corner == 0.dp) {
-                        CircleShape
-//                    } else {
-//                        RoundedCornerShape(corner)
-//                    }
-                }
+                val shape = remember { CircleShape }
                 Box(
                     modifier = Modifier
+                        .let {
+                            if (useBackground) {
+                                it
+                            } else {
+                                it.bottomBarV2Mask()
+                            }
+                        }
                 ) {
+                    /*
                     Spacer(
                         modifier = Modifier
                             .let {
@@ -949,24 +967,25 @@ fun MainScreen(
                             .navigationBarsPadding()
                             .height(APP_HORIZONTAL_DP * if(paddingSafely) 1.75f else 1f)
                     )
+                    */
                     val customBackgroundAlpha by DataStoreManager.customCalendarSquareAlpha.collectAsState(initial = AppConst.CALENDAR_SQUARE_ALPHA)
-                    val maxValue = remember { .8f }
                     val finalColor = if(useBackground) {
-                        val backgroundAlpha = customBackgroundAlpha.coerceIn(maxValue/2f,maxValue)
-                        MaterialTheme.colorScheme.secondaryContainer.copy(backgroundAlpha)
+//                        val backgroundAlpha = customBackgroundAlpha.coerceIn(maxValue/2f,maxValue)
+                        MaterialTheme.colorScheme.onSurface.copy(.1f)
                     } else {
-                        (
-                                if(isThemeDark())
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                else
-                                    MaterialTheme.colorScheme.surfaceBright
-                        ).copy(maxValue)
+                        MaterialTheme.colorScheme.primary.copy(.1f)
+//                        (
+//                                if(isThemeDark())
+//                                    MaterialTheme.colorScheme.secondaryContainer
+//                                else
+//                                    MaterialTheme.colorScheme.surfaceBright
+//                        ).copy(maxValue)
 //                        MaterialTheme.colorScheme.surfaceBright.copy(maxValue)
                     }
                     @OptIn(ExperimentalNavigationBarApi::class)
                     NavigationBar(
                         enabled = isEnabled,
-                        hazeState = hazeState,
+                        hazeState = null,
                         hapticsEnabled = false,
                         trackColor = if(useBackground) MaterialTheme.colorScheme.surfaceContainer.copy(customBackgroundAlpha) else MaterialTheme.colorScheme.surfaceContainerLow.copy(.75f),
                         aimAssist = true,
@@ -981,7 +1000,7 @@ fun MainScreen(
                                 if(useBackground) {
                                     it.calendarSquareBackDrop(backdrop,CalendarSquareBackDropSource.BOTTOM, shape = shape)
                                 } else {
-                                    it.bottomBarBackDrop(backdrop, shape = shape)
+                                    it.bottomBarBackDrop(backdrop, shape)
                                 }
                             }
                             .let {
@@ -1209,6 +1228,7 @@ fun MainScreen(
             }
         }
     }
+    }
 }
 
 
@@ -1344,7 +1364,7 @@ fun SearchEditScreen() {
             },
             scrollBehavior = scrollBehavior,
             colors = topBarTransplantColor(),
-            title = { Text(FunctionsSortDestination.title.asString()) },
+            title = { Text(FunctionsSortDestination.title.asString(), style = topBarTitleStyle()) },
             navigationIcon = {
                 TopBarNavigationIcon()
             },
@@ -1455,7 +1475,8 @@ fun SearchEditScreen() {
 
 @Composable
 private fun ZhiJianSearchBar(
-    backdrop: PlatformBackdrop? = null,
+    backdrop: PlatformBackdrop,
+    useBg: Boolean,
     input : String,
     showAll : Boolean,
     onValueChange : (String) -> Unit,
@@ -1623,16 +1644,21 @@ private fun ZhiJianSearchBar(
         )) {
             TextField(
                 modifier = Modifier
+                    .clip(MaterialTheme.shapes.medium)
                     .let {
-                        backdrop?.let { state ->
-                            it
-                                .clip(MaterialTheme.shapes.medium)
-                                .calendarSquareBackDrop(
-                                    state,
-                                    CalendarSquareBackDropSource.SQUARE,
-                                    MaterialTheme.shapes.medium
-                                )
-                        } ?: it
+                        if(useBg) {
+                            it.calendarSquareBackDrop(
+                                backdrop,
+                                CalendarSquareBackDropSource.SQUARE,
+                                MaterialTheme.shapes.medium
+                            )
+                        } else {
+                            it.containerBackDrop(
+                                backdrop,
+                                MaterialTheme.shapes.medium,
+                                surfaceColor = Color.Transparent
+                            )
+                        }
                     }
                     .weight(1f),
                 value = input,

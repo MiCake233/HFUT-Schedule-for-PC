@@ -115,6 +115,7 @@ import com.hfut.schedule.ui.component.divider.PaddingHorizontalDivider
 import com.hfut.schedule.ui.component.input.CustomTextField
 import com.hfut.schedule.ui.component.media.SimpleVideo
 import com.hfut.schedule.ui.component.media.checkOrDownloadVideo
+import com.hfut.schedule.ui.component.status.CustomSwitch
 import com.hfut.schedule.ui.component.status.FancySwitch
 import com.hfut.schedule.ui.component.text.DividerTextExpandedWith
 import com.hfut.schedule.ui.model.ColorStyle
@@ -126,6 +127,7 @@ import com.hfut.schedule.ui.nav.destination.CornerSettingsDestination
 import com.hfut.schedule.ui.nav.effect.CONTROL_CENTER_ALPHA
 import com.hfut.schedule.ui.style.shader.scaleMirror
 import com.hfut.schedule.ui.style.special.backDropSource
+import com.hfut.schedule.ui.util.ICON_DEFAULT_SIZE
 import com.hfut.schedule.ui.util.extractColor
 import com.hfut.schedule.ui.util.hsvToLong
 import com.hfut.schedule.ui.util.isThemeDark
@@ -278,9 +280,10 @@ fun SharedAppearanceSettingsScreen(
         val useDoubleExtension by DataStoreManager.useDoubleExtension.collectAsState(initial = false)
         val enableContainerTilt by DataStoreManager.enableContainerTilt.collectAsState(initial = SharedNavTilt.ROTATION.code)
         val enableQuadraticCornerLerp by DataStoreManager.enableQuadraticCornerLerp.collectAsState(initial = false)
-        val enableContainerShare by DataStoreManager.enableContainerShare.collectAsState(initial = true)
+//        val enableContainerShare by DataStoreManager.enableContainerShare.collectAsState(initial = true)
         val enableNavSplashScreen by DataStoreManager.enableNavSplashScreen.collectAsState(initial = false)
         val enableNewBottomBar by DataStoreManager.enableNewBottomBar.collectAsState(initial = false)
+        val enableContainerShare = remember { true }
 
         val scope = rememberCoroutineScope()
         val context = LocalContext.current
@@ -413,7 +416,7 @@ fun SharedAppearanceSettingsScreen(
                     supportingContent = { Text(text = stringResource(Strings.appearance_settings_pure_black_background_description)) },
                     leadingContent = { Icon(painterResource(Drawables.contrast), contentDescription = "Localized description") },
                     trailingContent = {
-                        Switch(checked = currentPureDark, onCheckedChange = { scope.launch { DataStoreManager.savePureDark(!currentPureDark) } })
+                        CustomSwitch(checked = currentPureDark, onCheckedChange = { scope.launch { DataStoreManager.savePureDark(!currentPureDark) } })
                     },
                     modifier = Modifier.clickable {
                         scope.launch { DataStoreManager.savePureDark(!currentPureDark) }
@@ -425,7 +428,7 @@ fun SharedAppearanceSettingsScreen(
                     supportingContent = { Text(text = stringResource(Strings.appearance_settings_enforce_web_page_dark_theme_description)) },
                     leadingContent = { Icon(painterResource(Drawables.syringe), contentDescription = "Localized description") },
                     trailingContent = {
-                        Switch(checked = webViewDark, onCheckedChange = { scope.launch { DataStoreManager.saveWebViewDark(!webViewDark) } })
+                        CustomSwitch(checked = webViewDark, onCheckedChange = { scope.launch { DataStoreManager.saveWebViewDark(!webViewDark) } })
                     },
                     modifier = Modifier.clickable {
                         scope.launch { DataStoreManager.saveWebViewDark(!webViewDark) }
@@ -638,7 +641,7 @@ fun SharedAppearanceSettingsScreen(
                         ))
                     },
                     leadingContent = { MotionBlurIcon(motionBlur) },
-                    trailingContent = {  Switch(checked = motionBlur, onCheckedChange = { scope.launch { DataStoreManager.saveMotionBlur(!motionBlur) } },enabled = AppVersion.CAN_MOTION_BLUR) },
+                    trailingContent = {  CustomSwitch(checked = motionBlur, onCheckedChange = { scope.launch { DataStoreManager.saveMotionBlur(!motionBlur) } },enabled = AppVersion.CAN_MOTION_BLUR) },
                     modifier = Modifier.clickable {
                         if(AppVersion.CAN_MOTION_BLUR) {
                             scope.launch { DataStoreManager.saveMotionBlur(!motionBlur) }
@@ -659,7 +662,7 @@ fun SharedAppearanceSettingsScreen(
                     modifier = Modifier.clickable {
                         scope.launch { DataStoreManager.saveHazeBlur(!blur) }
                     },
-                    trailingContent = {  Switch(checked = blur, onCheckedChange = { scope.launch { DataStoreManager.saveHazeBlur(!blur) } }) },
+                    trailingContent = {  CustomSwitch(checked = blur, onCheckedChange = { scope.launch { DataStoreManager.saveHazeBlur(!blur) } }) },
                )
                 PaddingHorizontalDivider()
                 TransplantListItem(
@@ -678,7 +681,7 @@ fun SharedAppearanceSettingsScreen(
                         ShaderIcon(enableLiquidGlass)
                     },
                     trailingContent = {
-                        Switch(checked = enableLiquidGlass, enabled = AppVersion.CAN_SHADER, onCheckedChange = {
+                        CustomSwitch(checked = enableLiquidGlass, enabled = AppVersion.CAN_SHADER, onCheckedChange = {
                             scope.launch {
                                 DataStoreManager.saveLiquidGlass(!enableLiquidGlass)
                             }
@@ -704,7 +707,7 @@ fun SharedAppearanceSettingsScreen(
                         Icon(painterResource(Drawables.monochrome_photos),null)
                     },
                     trailingContent = {
-                        Switch(checked = enableCameraDynamicRecord, onCheckedChange = {
+                        CustomSwitch(checked = enableCameraDynamicRecord, onCheckedChange = {
                             scope.launch {
                                 DataStoreManager.saveCameraDynamicRecord(!enableCameraDynamicRecord)
                             }
@@ -792,7 +795,7 @@ fun SharedAppearanceSettingsScreen(
                         Text(stringResource(Strings.appearance_settings_transition_splash_description))
                     },
                     trailingContent = {
-                        Switch(checked = enableNavSplashScreen, onCheckedChange = {
+                        CustomSwitch(checked = enableNavSplashScreen, onCheckedChange = {
                             scope.launch {
                                 DataStoreManager.saveNavSplashScreen(!enableNavSplashScreen)
                             }
@@ -801,6 +804,7 @@ fun SharedAppearanceSettingsScreen(
                     leadingContent = { Icon(painterResource(Drawables.resize), contentDescription = "Localized description") },
                 )
                 if(transition != EffectLevel.NONE.levelNum) {
+                    /*
                     PaddingHorizontalDivider()
                     TransplantListItem(
                         headlineContent = { Text(text = "容器共享") },
@@ -808,7 +812,7 @@ fun SharedAppearanceSettingsScreen(
                             Text("过渡时使大多数容器带有一镜到底的连贯效果")
                         },
                         trailingContent = {
-                            Switch(checked = enableContainerShare, onCheckedChange = {
+                            CustomSwitch(checked = enableContainerShare, onCheckedChange = {
                                 scope.launch {
                                     DataStoreManager.saveContainerShare(!enableContainerShare)
                                 }
@@ -816,6 +820,7 @@ fun SharedAppearanceSettingsScreen(
                         },
                         leadingContent = { Icon(painterResource(Drawables.responsive_layout), contentDescription = "Localized description") },
                     )
+                     */
                     PaddingHorizontalDivider()
                     if(enableContainerShare) {
                         TransplantListItem(
@@ -853,7 +858,7 @@ fun SharedAppearanceSettingsScreen(
                                 Text("过渡时容器先变为圆形，再变为最终形状")
                             },
                             trailingContent = {
-                                Switch(checked = enableQuadraticCornerLerp, onCheckedChange = {
+                                CustomSwitch(checked = enableQuadraticCornerLerp, onCheckedChange = {
                                     scope.launch {
                                         DataStoreManager.saveQuadraticCornerLerp(!enableQuadraticCornerLerp)
                                     }
@@ -868,7 +873,7 @@ fun SharedAppearanceSettingsScreen(
                                 Text(stringResource(Strings.appearance_settings_transition_extension_description))
                             },
                             trailingContent = {
-                                Switch(checked = useDoubleExtension, onCheckedChange = {
+                                CustomSwitch(checked = useDoubleExtension, onCheckedChange = {
                                     scope.launch {
                                         DataStoreManager.saveUseDoubleExtension(!useDoubleExtension)
                                     }
@@ -940,7 +945,7 @@ fun SharedAppearanceSettingsScreen(
                         Icon(painterResource(Drawables.fiber_new),null)
                     },
                     trailingContent = {
-                        Switch(
+                        CustomSwitch(
                             checked = enableNewBottomBar,
                             onCheckedChange = {
                                 scope.launch {
@@ -970,7 +975,7 @@ fun SharedAppearanceSettingsScreen(
                         leadingContent = {
                             Icon(painterResource(Drawables.label),null)
                         },
-                        trailingContent = {  Switch(checked = showBottomBarLabel, onCheckedChange = { scope.launch { DataStoreManager.saveShowBottomBarLabel(!showBottomBarLabel) } }) },
+                        trailingContent = {  CustomSwitch(checked = showBottomBarLabel, onCheckedChange = { scope.launch { DataStoreManager.saveShowBottomBarLabel(!showBottomBarLabel) } }) },
                     )
                 } else {
                     val enablePaddingSafely by DataStoreManager.enableNewBottomBarSafelyPadding.collectAsState(initial = false)
@@ -987,7 +992,7 @@ fun SharedAppearanceSettingsScreen(
                         leadingContent = {
                             Icon(painterResource(Drawables.height),null)
                         },
-                        trailingContent = {  Switch(checked = enablePaddingSafely, onCheckedChange = { scope.launch { DataStoreManager.saveEnableNewBottomBarSafelyPadding(!enablePaddingSafely) } }) },
+                        trailingContent = {  CustomSwitch(checked = enablePaddingSafely, onCheckedChange = { scope.launch { DataStoreManager.saveEnableNewBottomBarSafelyPadding(!enablePaddingSafely) } }) },
                     )
                 }
             }
@@ -1121,13 +1126,13 @@ private fun ExtensionSample() {
 fun CalendarUISettings(
     isTiny : Boolean  = false
 ) {
-    val enableShowCalendarTimeLine by DataStoreManager.enableShowCalendarTimeLine.collectAsState(initial = false)
+    val enableShowCalendarTimeLine by DataStoreManager.enableShowCalendarTimeLine.collectAsState(initial = true)
+    val currentColorModeIndex by DataStoreManager.colorModeForCalendar.collectAsState(initial = com.hfut.schedule.ui.model.choice.ColorMode.AUTO.code)
     val calendarSquareHeightNew by DataStoreManager.calendarSquareHeight.collectAsState(initial = AppConst.CALENDAR_SQUARE_HEIGHT)
     val calendarSquareTextSize by DataStoreManager.calendarSquareTextSize.collectAsState(initial = 1f)
     val calendarSquareTextPadding by DataStoreManager.calendarSquareTextPadding.collectAsState(initial = AppConst.CALENDAR_SQUARE_TEXT_PADDING)
     val customBackground by DataStoreManager.customBackground.collectAsState(initial = EMPTY_STRING)
     val customSquareAlpha by DataStoreManager.customCalendarSquareAlpha.collectAsState(initial = AppConst.CALENDAR_SQUARE_ALPHA)
-    val customSquareBlur by DataStoreManager.customCalendarSquareBlur.collectAsState(initial = AppConst.CALENDAR_SQUARE_BLUR)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val useCustomBackground = customBackground != EMPTY_STRING
@@ -1184,11 +1189,13 @@ fun CalendarUISettings(
                         .matchParentSize()
                         .backDropSource(backdrop)
                         .mask(MaterialTheme.colorScheme.surface.copy(customSquareAlpha))
+                        /*
                         .blur(
                             with(density) {
                                 (customSquareBlur*20f).toDp()
                             }
                         )
+                         */
                     ,
                     contentScale = ContentScale.Crop
                 )
@@ -1255,6 +1262,31 @@ fun CalendarUISettings(
                 PaddingHorizontalDivider()
             }
             TransplantListItem(
+                headlineContent = { Text(text = stringResource(Strings.appearance_settings_theme_title)) },
+                leadingContent = {
+                    Icon(
+                        painterResource(
+                            when (currentColorModeIndex) {
+                                com.hfut.schedule.ui.model.choice.ColorMode.DARK.code -> Drawables.dark_mode
+                                com.hfut.schedule.ui.model.choice.ColorMode.LIGHT.code -> Drawables.light_mode
+                                else -> Drawables.routine
+                            }
+                        ),
+                        contentDescription = null,
+                    )
+                }
+            )
+            com.xah.common.ui.component.status.CustomSingleChoiceRow<com.hfut.schedule.ui.model.choice.ColorMode>(
+                selected = currentColorModeIndex,
+                modifier = Modifier.let {
+                    if (isTiny) it else it.padding(bottom = com.xah.common.ui.style.APP_HORIZONTAL_DP)
+                }
+            ) {
+                scope.launch {
+                    DataStoreManager.saveColorModeForCalendar(it)
+                }
+            }
+            TransplantListItem(
                 headlineContent = {
                     Text(
                         stringResource(
@@ -1281,6 +1313,7 @@ fun CalendarUISettings(
                 },
                 valueRange = 0f..1f,
             )
+            /*
             if(!isTiny) {
                 PaddingHorizontalDivider()
             }
@@ -1307,6 +1340,7 @@ fun CalendarUISettings(
                 },
                 valueRange = 0f..1f,
             )
+             */
             /*
             if(!isTiny) {
                 PaddingHorizontalDivider()
@@ -1461,7 +1495,7 @@ fun CalendarUISettings(
                     Text("显示横向的直线以标注今天的进度")
             },
             trailingContent = {
-                Switch(
+                CustomSwitch(
                     checked = enableShowCalendarTimeLine,
                     onCheckedChange = {
                         scope.launch {
@@ -1560,7 +1594,7 @@ private fun LoopingRectangleCenteredTrail2(animationSpeed: Int) {
 private fun MotionBlurIcon(motionBlur : Boolean) {
     //MaterialTheme.colorScheme.surfaceContainer
     Box(modifier = Modifier
-        .size(24.dp)
+        .size(ICON_DEFAULT_SIZE)
         .background(Color.Transparent, shape = CircleShape)){
         val infiniteTransition = rememberInfiniteTransition()
         val scale by infiniteTransition.animateFloat(
@@ -1638,7 +1672,7 @@ private fun ShaderIcon(shader : Boolean) {
     val color = MaterialTheme.colorScheme.onSurface
 
     Box(modifier = Modifier
-        .size(24.dp)
+        .size(ICON_DEFAULT_SIZE)
         .background(Color.Transparent, shape = CircleShape)){
         Icon(
             painter = painterResource(Drawables.filter_vintage),
@@ -1659,7 +1693,7 @@ private fun ShaderIcon(shader : Boolean) {
 
 @Composable
 private fun HazeBlurIcon(blur : Boolean) {
-    val size = 24.dp
+    val size = ICON_DEFAULT_SIZE
     Box(modifier = Modifier.size(size)) {
         Icon(
             painter = painterResource(Drawables.filter_vintage),

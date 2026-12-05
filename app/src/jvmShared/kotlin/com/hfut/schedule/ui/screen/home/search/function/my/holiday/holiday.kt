@@ -42,6 +42,7 @@ import com.hfut.schedule.ui.component.container.TransplantListItem
 
 
 import com.hfut.schedule.ui.component.button.LiquidButton
+import com.hfut.schedule.ui.component.button.LiquidButtonWithSharedContainer
 
 import com.hfut.schedule.ui.screen.home.getHolidays
 import com.xah.common.ui.style.padding.InnerPaddingHeight
@@ -52,6 +53,7 @@ import com.hfut.schedule.ui.component.button.TopBarNavigationIcon
 import com.hfut.schedule.ui.nav.destination.HolidayDestination
 import com.hfut.schedule.ui.nav.destination.NewsApiDestination
 import com.hfut.schedule.ui.screen.news.home.TotalNewsScreen
+import com.hfut.schedule.ui.style.color.topBarTitleStyle
 import com.hfut.schedule.ui.style.special.backDropSource
 import com.hfut.schedule.ui.style.special.rememberHazeBlur
 import com.hfut.schedule.ui.util.layout.currentUiWidthSizeColumnsForCard
@@ -98,27 +100,23 @@ fun HolidayScreen(
             MediumTopAppBar(
                 scrollBehavior = scrollBehavior,
                 colors = topBarTransplantColor(),
-                title = { Text("${DateTimeManager.Date_yyyy}年 ${HolidayDestination.title.asString()}") },
+                title = { Text("${DateTimeManager.Date_yyyy}年 ${HolidayDestination.title.asString()}", style = topBarTitleStyle()) },
                 navigationIcon = {
                     TopBarNavigationIcon()
                 },
                 actions = {
                     val dest = NewsApiDestination.create(NewsApiDestination.Keyword.HOLIDAY_SCHEDULE)
-                    SharedContainer(
+                    LiquidButtonWithSharedContainer(
                         key = dest.key,
-                        shape = CircleShape,
                         modifier = Modifier.padding(end = BUTTON_END_PADDING),
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        backdrop = backdrop,
+                        onClick = {
+                            navController.push(dest)
+                        },
+                        isCircle = false
                     ) {
-                        LiquidButton(
-                            backdrop = backdrop,
-                            shape = NoneRoundShape,
-                            onClick = { navController.push(dest) }
-                        ) {
-                            Text("调休通知")
-                        }
+                        Text("调休通知")
                     }
-
                 },
                 modifier = Modifier.topBarBlur(hazeState)
             )
@@ -189,7 +187,7 @@ fun NewsApiScreen(
                 MediumTopAppBar(
                     scrollBehavior = scrollBehavior,
                     colors = topBarTransplantColor(),
-                    title = { Text(keyword) },
+                    title = { Text(keyword, style = topBarTitleStyle()) },
                     navigationIcon = {
                         TopBarNavigationIcon()
                     }

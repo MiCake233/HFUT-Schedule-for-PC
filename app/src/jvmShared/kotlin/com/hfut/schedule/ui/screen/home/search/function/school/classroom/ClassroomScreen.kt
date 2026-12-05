@@ -61,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -121,15 +123,16 @@ import com.hfut.schedule.ui.screen.home.calendar.timetable.logic.distinctForUniA
 import com.hfut.schedule.ui.screen.home.calendar.timetable.logic.parseJxglstuIntTime
 import com.hfut.schedule.ui.screen.home.calendar.timetable.ui.TimeTable
 import com.hfut.schedule.ui.style.color.textFiledAllTransplant
+import com.hfut.schedule.ui.style.color.topBarTitleStyle
 import com.hfut.schedule.ui.style.special.backDropSource
 import com.hfut.schedule.ui.style.special.rememberHazeBlur
 import com.hfut.schedule.ui.style.special.topBarBlur
 import com.hfut.schedule.ui.theme.greenColor
 import com.hfut.schedule.ui.theme.warnColor
+import com.hfut.schedule.ui.util.isThemeDark
 import com.hfut.schedule.ui.util.nav2Composable
 import com.hfut.schedule.ui.util.navigation.AppAnimationManager
 import com.hfut.schedule.ui.util.navigation.currentRouteWithoutArgs
-import com.hfut.schedule.ui.util.state.GlobalEventHolder
 import com.hfut.schedule.viewmodel.network.NetWorkViewModel
 import com.hfut.schedule.ui.component.button.rememberLayerBackdrop
 import com.xah.common.ui.style.APP_HORIZONTAL_DP
@@ -141,7 +144,6 @@ import com.xah.common.logic.util.EMPTY_STRING
 import com.xah.floating.util.LocalFloatingController
 import com.xah.navigation.util.LocalNavController
 import com.xah.common.logic.util.LogUtil
-import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -152,8 +154,8 @@ import java.time.LocalDate
 import java.util.Calendar
 import kotlin.math.min
 
-private enum class ClassroomBarItems(val page : Int) {
-    EMPTY_CLASSROOM(0),CLASSROOM_LESSONS(1)
+private enum class ClassroomBarItems {
+    EMPTY_CLASSROOM,CLASSROOM_LESSONS
 }
 
 private val items = listOf(
@@ -169,6 +171,7 @@ private val items = listOf(
 @Composable
 fun ClassroomScreen(
     vm : NetWorkViewModel,
+    keyword : String?
 ) {
     val hazeState = rememberHazeBlur()
     val navController = rememberNavController()
@@ -187,7 +190,7 @@ fun ClassroomScreen(
     var campus by remember { mutableStateOf(getCampus()) }
     val selectedBuildings = remember { mutableStateListOf<UniAppBuilding>() }
     val selectedFloors = remember { mutableStateListOf<Int>() }
-    var input by rememberSaveable { mutableStateOf(EMPTY_STRING) }
+    var input by rememberSaveable { mutableStateOf(keyword ?: EMPTY_STRING) }
 
     val refreshNetworkSearch = suspend m@ {
         var jwt = DataStoreManager.uniAppJwt.first()
@@ -202,10 +205,17 @@ fun ClassroomScreen(
         vm.searchClassrooms(input,jwt,1)
     }
 
-    var showFilterBox by rememberSaveable() { mutableStateOf(true) }
+    LaunchedEffect(keyword) {
+        if(keyword != null) {
+            refreshNetworkSearch()
+        }
+    }
+
+    var showFilterBox by rememberSaveable { mutableStateOf(true) }
     var showSelectDateDialog by remember { mutableStateOf(false) }
-    if(showSelectDateDialog)
+    if(showSelectDateDialog) {
         DatePickerDialog(onConfirm = { date = it }) { showSelectDateDialog = false }
+    }
 
     Scaffold (
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -216,7 +226,7 @@ fun ClassroomScreen(
                 MediumTopAppBar(
                     scrollBehavior = scrollBehavior,
                     colors = topBarTransplantColor(),
-                    title = { Text(ClassroomDestination.TITLE.asString()) },
+                    title = { Text(ClassroomDestination.TITLE.asString(), style = topBarTitleStyle()) },
                     navigationIcon = {
                         TopBarNavigationIcon()
                     },
@@ -295,7 +305,7 @@ fun ClassroomScreen(
                                         getUinAppCampusId(it1) == it.campusAssoc
                                     } ?: true
                                 }
-                                LazyRow() {
+                                LazyRow {
                                     item { Spacer(Modifier.width(APP_HORIZONTAL_DP)) }
                                     items(buildingList.size) { index ->
                                         val item = buildingList[index]
@@ -373,13 +383,17 @@ fun ClassroomScreen(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = ClassroomBarItems.EMPTY_CLASSROOM.name,
+            startDestination = if(keyword != null) {
+                ClassroomBarItems.CLASSROOM_LESSONS.name
+            } else {
+                ClassroomBarItems.EMPTY_CLASSROOM.name
+            },
             modifier = Modifier
                 .backDropSource(backDrop)
                 .hazeSource(state = hazeState)
         ) {
             nav2Composable(ClassroomBarItems.EMPTY_CLASSROOM.name) {
-                EmptyClassroomScreen(vm,innerPadding,date,campus,selectedBuildings,selectedFloors,hazeState)
+                EmptyClassroomScreen(vm,innerPadding,date,campus,selectedBuildings,selectedFloors)
             }
             nav2Composable(ClassroomBarItems.CLASSROOM_LESSONS.name) {
                 SearchClassroomScreen(vm,innerPadding) {
@@ -398,12 +412,10 @@ fun ClassroomScreen(
 private fun EmptyClassroomScreen(
     vm : NetWorkViewModel,
     innerPadding : PaddingValues,
-//    navTopController : NavHostController,
     date : String,
     campus : Campus?,
     selectedBuildings: SnapshotStateList<UniAppBuilding>,
     selectedFloors: SnapshotStateList<Int>,
-    hazeState: HazeState
 ) {
     val navTopController = LocalNavController.current
     val chipsUiState by vm.uniAppBuildingsResp.state.collectAsState()
@@ -414,7 +426,7 @@ private fun EmptyClassroomScreen(
         var jwt = DataStoreManager.uniAppJwt.first()
         if(jwt.isEmpty() || jwt.isEmpty()) {
             val loginResult = UniAppRepository.login()
-            if(loginResult == false) {
+            if(!loginResult) {
                 return@m
             }
             jwt = DataStoreManager.uniAppJwt.first()
@@ -433,7 +445,7 @@ private fun EmptyClassroomScreen(
         var jwt = DataStoreManager.uniAppJwt.first()
         if(jwt.isEmpty() || jwt.isEmpty()) {
             val loginResult = UniAppRepository.login()
-            if(loginResult == false) {
+            if(!loginResult) {
                 return@m
             }
             jwt = DataStoreManager.uniAppJwt.first()
@@ -511,6 +523,7 @@ private fun EmptyClassroomScreen(
                                         // 是否正在占用
                                         if(isOccupied) {
                                             val timeState = remember(square,currentTime) { DateTimeManager.getTimeStateReal(square.startTimeString,square.endTimeString) }
+                                            val containerColor = getClassroomSquareContainerColor(square)
                                             CircleProgressIcon(timeState.second, animate = false)
                                         } else {
                                             Icon(painterResource(Drawables.lasso_select),null)
@@ -556,7 +569,13 @@ private fun EmptyClassroomScreen(
                             )
                             // 横向时间轴
                             if(!isAllDayFree) {
-                                ClassroomSchedule(activities, item.nameZh, modifier = scheduleModifier,currentTime,isForeverFree) {
+                                ClassroomSchedule(
+                                    activities,
+                                    item.nameZh,
+                                    modifier = scheduleModifier,
+                                    currentTime,
+                                    !isForeverFree && isToday,
+                                ) {
                                     floatingController.push(ClassroomSquareWindow(it,item.nameZh))
                                 }
                             }
@@ -585,7 +604,7 @@ private fun ClassroomSchedule(
     room : String,
     modifier: Modifier = Modifier,
     currentTime : Float,
-    foreverFree : Boolean,
+    display : Boolean,
     rangeMinutes :  Pair<Int,Int> = Pair(8 * 60,22 * 60),
     onClick : (UniAppEmptyClassroomLesson) -> Unit
 ) {
@@ -598,7 +617,7 @@ private fun ClassroomSchedule(
             startTimeInMinutes.toFloat(),
             endTimeInMinutes.toFloat(),
             currentTime,
-            foreverFree
+            display
         )
     ) {
         val timelineWidth = maxWidth
@@ -709,28 +728,47 @@ private fun Modifier.drawTimeLine(
     startMinutes: Float,
     endMinutes: Float,
     currentTime : Float,
-    foreverFree : Boolean,
+    display : Boolean,
 ): Modifier {
     val color = remember { Color.Red }
+    val shadowColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f)
     val lineWidth = remember { 1.5.dp }
     val dotRadius = lineWidth * 2
 
-    return if (currentTime !in startMinutes..endMinutes || foreverFree) {
-        this
-    } else {
-        this.drawWithContent {
-            // 先画内容，再画线 → 线在内容上面
+    if (display && currentTime in startMinutes..endMinutes) {
+        return this.drawWithContent {
             drawContent()
-
-            // 横向时间轴：分钟 → x 坐标（与 dpPerMinute 同比例线性换算）
             val x = (currentTime - startMinutes) / (endMinutes - startMinutes) * size.width
+
+            // 阴影
+            val shadowHeight = APP_HORIZONTAL_DP.toPx()
+            val shadowLeft = x - shadowHeight / 2f
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(Color.Transparent, shadowColor, Color.Transparent),
+                    startX = shadowLeft,
+                    endX = shadowLeft + shadowHeight
+                ),
+                topLeft = Offset(shadowLeft, 0f),
+                size = Size(shadowHeight, size.height)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(shadowColor, Color.Transparent),
+                    center = Offset(x, 0f),
+                    radius = shadowHeight
+                ),
+                radius = shadowHeight,
+                center = Offset(x, 0f)
+            )
+
             drawLine(
                 color = color,
                 strokeWidth = lineWidth.toPx(),
                 start = Offset(x, 0f),
                 end = Offset(x, size.height)
             )
-            // 圆点画在线顶端（对应参考里 dot 画在线起点）
+            // 圆点
             drawCircle(
                 color = color,
                 radius = dotRadius.toPx(),
@@ -738,6 +776,8 @@ private fun Modifier.drawTimeLine(
             )
         }
     }
+
+    return this
 }
 
 private fun currentTimeInMinutes(): Float {
@@ -803,7 +843,6 @@ private fun nextBusyStartTime(
 @Composable
 private fun SearchClassroomScreen(
     vm : NetWorkViewModel,
-//    navTopController : NavHostController,
     innerPadding : PaddingValues,
     refreshNetwork : () -> Unit
 ) {
@@ -868,7 +907,6 @@ private fun SearchClassroomScreen(
 @Composable
 fun ClassroomLessonsScreen(
     vm : NetWorkViewModel,
-//    navController : NavHostController,
     roomId : Int,
     name: String
 ) {
@@ -887,7 +925,7 @@ fun ClassroomLessonsScreen(
         var jwt = DataStoreManager.uniAppJwt.first()
         if(jwt.isEmpty() || jwt.isEmpty()) {
             val loginResult = UniAppRepository.login()
-            if(loginResult == false) {
+            if(!loginResult) {
                 return@m
             }
             jwt = DataStoreManager.uniAppJwt.first()
@@ -911,7 +949,7 @@ fun ClassroomLessonsScreen(
                 MediumTopAppBar(
                     scrollBehavior = scrollBehavior,
                     colors = topBarTransplantColor(),
-                    title = { Text(name) },
+                    title = { Text(name, style = topBarTitleStyle()) },
                     navigationIcon = {
                         TopBarNavigationIcon()
                     },
@@ -933,7 +971,7 @@ fun ClassroomLessonsScreen(
             .backDropSource(backdrop)
             .fillMaxSize()
             .pointerInput(Unit) {
-                detectTransformGestures { _, pan, zoom, _ ->
+                detectTransformGestures { _, _, zoom, _ ->
                     scaleFactor.floatValue *= zoom
                 }
             }

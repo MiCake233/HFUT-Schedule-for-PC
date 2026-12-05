@@ -57,7 +57,6 @@ import com.hfut.schedule.ui.component.container.SmallCard
 import com.hfut.schedule.ui.component.container.cardNormalColor
 import com.hfut.schedule.ui.nav.destination.AdmissionDestination
 import com.hfut.schedule.ui.nav.destination.AiDestination
-import com.hfut.schedule.ui.nav.destination.AlumniDestination
 import com.hfut.schedule.ui.nav.destination.BusDestination
 import com.hfut.schedule.ui.nav.destination.ClassroomDestination
 import com.hfut.schedule.ui.nav.destination.AppointmentDestination
@@ -128,11 +127,11 @@ import com.hfut.schedule.ui.screen.home.search.function.other.AI
 import com.hfut.schedule.ui.screen.home.search.function.other.Track
 import com.hfut.schedule.ui.screen.home.search.function.other.life.Life
 import com.hfut.schedule.ui.screen.home.search.function.other.life.Express
-import com.hfut.schedule.ui.screen.home.search.function.other.wechat.Alumni
 import com.hfut.schedule.ui.screen.home.search.function.other.xueXin.XueXin
 import com.hfut.schedule.ui.screen.home.search.function.school.Feedback
 import com.hfut.schedule.ui.screen.home.search.function.school.SecondClass
 import com.hfut.schedule.ui.screen.home.search.function.school.admission.Admission
+import com.hfut.schedule.ui.screen.home.search.function.school.alumni.Alumni
 import com.hfut.schedule.ui.screen.home.search.function.school.dormitoryScore.DormitoryScoreXuanCheng
 import com.hfut.schedule.ui.screen.home.search.function.school.hall.OfficeHall
 import com.hfut.schedule.ui.screen.home.search.function.school.ietp.IETP
@@ -238,15 +237,15 @@ fun SearchScreen(
                 SearchAppBean(23,"饮水机 ${stringOf(Strings.navigation_label_hot_water)}机 趣智校园", { HotWater() }),
                 SearchAppBean(24,"${ClassroomDestination.TITLE.asStringNow()} 空教室", { Classroom() }, ClassroomDestination().key),
                 SearchAppBean(25,"体育 云运动 乐跑 校园跑 ${stringOf(Strings.navigation_label_physical_fitness_test)} 体育测试 体检", { LePaoYun() }, WebViewDestination.getKey(Constant.PE_HOME_URL)),
-                SearchAppBean(26,"${WorkAndRestDestination.TITLE.asStringNow()} 校历", { WorkAndRest() }, WorkAndRestDestination(null).key),
+                SearchAppBean(26,"${WorkAndRestDestination.TITLE.asStringNow()} 校历", { WorkAndRest() }, WorkAndRestDestination().key),
                 SearchAppBean(27,"${stringOf(Strings.navigation_label_chsi)}", { XueXin() }, WebViewDestination.getKey(Constant.XUE_XIN_URL)),
-                SearchAppBean(28,"${LifeDestination.title.asStringNow()} 校园 天气 新生 楼层导向 地图 ${TermReportDestination.title.asStringNow()} 学期总结 成绩 消费 图书馆 借阅 统计 报表", { Life() }, LifeDestination.key),
+                SearchAppBean(28,"${LifeDestination.TITLE.asStringNow()} 校园 天气 新生 楼层导向 地图 ${TermReportDestination.title.asStringNow()} 学期总结 成绩 消费 图书馆 借阅 统计 报表", { Life() }, LifeDestination().key),
                 SearchAppBean(29,"${TransferMajorDestination.title.asStringNow()}", { Transfer(ifSaved) }, TransferMajorDestination.key),
                 SearchAppBean(30,"${CourseSearchDestination.title.asStringNow()} 全校开课 课程", { CoursesSearch(ifSaved) }, CourseSearchDestination.key),
                 SearchAppBean(31,"${TeacherSearchDestination.title.asStringNow()} 老师检索", { TeacherSearch() }, TeacherSearchDestination.key),
                 SearchAppBean(32,"${FeeDestination.title.asStringNow()} 费用 欠缴学费", { com.hfut.schedule.ui.screen.home.search.function.one.pay.Pay() }, FeeDestination.key),
 //                SearchAppBean(33,"实习", { Practice(ifSaved) }),
-                SearchAppBean(34,"${AlumniDestination.title.asStringNow()} 校友 毕业", { Alumni() }, AlumniDestination.key),
+                SearchAppBean(34,"${stringOf(Strings.navigation_label_alumni)} 校友 毕业", { Alumni() }, WebViewDestination.getKey(Constant.ALUMNI_URL)),
                 SearchAppBean(35,"${StuTodayCampusDestination.title.asStringNow()} 学工系统 学工平台 请假 助学金 奖学金 贫困 寝室 心理 日常", { com.hfut.schedule.ui.screen.home.search.function.school.student.ToadyCampus() }, StuTodayCampusDestination.key),
                 SearchAppBean(36,"${stringOf(Strings.navigation_label_ietp)} 大学生创新创业系统", { IETP() }, WebViewDestination.getKey(Constant.IETP_URL)),
                 SearchAppBean(37,"${WorkDestination.title.asStringNow()} 实习 春招 双选 秋招", { Work() }, WorkDestination.key),

@@ -98,7 +98,6 @@ fun MainHost(
     val enableLiquidGlass by DataStoreManager.enableLiquidGlass.collectAsState(initial = AppInfo.CAN_SHADER)
     val enableNavSplashScreen by DataStoreManager.enableNavSplashScreen.collectAsState(initial = false)
     val enableContainerTilt by DataStoreManager.enableContainerTilt.collectAsState(initial = SharedNavTilt.ROTATION.code)
-    val enableContainerShare by DataStoreManager.enableContainerShare.collectAsState(initial = true)
     val enablePredictive by DataStoreManager.enablePredictive.collectAsState(initial = AppInfo.CAN_PREDICTIVE)
     val shortcutSort by DataStoreManager.shortcutSort.collectAsState(initial = null)
     val currentContainerFilledModeIndex by DataStoreManager.containerFilledStrategy.collectAsState(initial = SharedContainerFilledStrategy.DEFAULT.code)
@@ -157,10 +156,6 @@ fun MainHost(
 
             LaunchedEffect(useDoubleExtension) {
                 registry.extensionDouble = useDoubleExtension
-            }
-
-            LaunchedEffect(enableContainerShare) {
-                registry.enabled = enableContainerShare
             }
 
             LaunchedEffect(enableQuadraticCornerLerp) {

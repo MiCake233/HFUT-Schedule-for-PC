@@ -12,6 +12,7 @@ import com.hfut.schedule.ui.nav.destination.AverageGradeDestination
 import com.hfut.schedule.ui.nav.destination.BusDestination
 import com.hfut.schedule.ui.nav.destination.ClassroomDestination
 import com.hfut.schedule.ui.nav.destination.CourseClassmatesDestination
+import com.hfut.schedule.ui.nav.destination.CourseDetailApiDestination
 import com.hfut.schedule.ui.nav.destination.DepartmentsDestination
 import com.hfut.schedule.ui.nav.destination.DormitoryDestination
 import com.hfut.schedule.ui.nav.destination.ExamDestination
@@ -56,10 +57,8 @@ import com.hfut.schedule.ui.nav.destination.WebVpnDestination
 import com.hfut.schedule.ui.nav.destination.WorkAndRestDestination
 import com.hfut.schedule.ui.nav.destination.WorkDestination
 import com.hfut.schedule.ui.nav.destination.base.NavDestination
+import com.hfut.schedule.ui.screen.home.search.function.other.life.LifeBarItems
 import com.xah.navigation.model.dest.DeepLink
-
-
-const val DEEPLINK_SCHEME = "hfut_schedule://"
 
 private fun createDeepLinkByKey(destination : NavDestination) = with(destination) {
     DeepLink(this.key) { this }
@@ -93,7 +92,7 @@ data class DeepLinkBean(
  *
  * ...
  *
- * 虽然格式要求很激进，但这样可以降低开发和管理成本，不让安卓项目趋于网页化
+ * 虽然格式要求很激进，但这样可以降低开发和管理成本
  */
 val deepLinks = listOf(
     // 无参链接 -> 无参Dest
@@ -108,7 +107,6 @@ val deepLinks = listOf(
      */
     createDeepLinkByKey(HaiLeWashingDestination),
     createDeepLinkByKey(HolidayDestination),
-    createDeepLinkByKey(LifeDestination),
     createDeepLinkByKey(NotificationsDestination),
     createDeepLinkByKey(OfficeHallDestination),
     createDeepLinkByKey(PersonInfoDestination),
@@ -144,7 +142,6 @@ val deepLinks = listOf(
      */
 
     // 无参链接 -> 有参Dest
-    DeepLink(ClassroomDestination.KEY) { ClassroomDestination("deeplink") },
     DeepLink(AverageGradeDestination.KEY) { AverageGradeDestination(true) },
     DeepLink(AllProgramsDestination.KEY) { AllProgramsDestination(true) },
     DeepLink(ExamDestination.KEY) { ExamDestination("deeplink") },
@@ -152,7 +149,7 @@ val deepLinks = listOf(
     DeepLink(ProgramCompetitionDestination.KEY) { ProgramCompetitionDestination(true) },
     DeepLink(ProgramDestination.KEY) { ProgramDestination(true) },
     DeepLink(TermCoursesDestination.KEY) { TermCoursesDestination(true,"deeplink") },
-    DeepLink(WorkAndRestDestination.KEY) { WorkAndRestDestination(null) },
+    DeepLink(WorkAndRestDestination.KEY) { WorkAndRestDestination() },
     DeepLink(AddEventDestination.KEY) { AddEventDestination() },
     /* TODO:等合工大教务版评教上线后
     DeepLink(SurveyDestination.KEY) { SurveyDestination(true) },
@@ -203,10 +200,40 @@ val deepLinks = listOf(
             ExceptionDestination(e)
         }
     },
+    DeepLink(LifeDestination.KEY) { uri ->
+        val subPage = uri.getQueryParameter("page") ?: return@DeepLink LifeDestination()
+        try {
+            val arg = LifeBarItems.valueOf(subPage.uppercase())
+            LifeDestination(arg)
+        } catch (e : Exception) {
+            ExceptionDestination(e)
+        }
+    },
     DeepLink(AiDestination.KEY) { uri ->
         val keyword = uri.getQueryParameter("keyword")
-        AiDestination(keyword)
+        val immediatelyRequest = uri.getQueryParameter("immediately").toBooleanStrictly() ?: return@DeepLink ExceptionDestination(
+            Exception("immediately 字段解析失败，要求Boolean值")
+        )
+        AiDestination(keyword,immediatelyRequest)
+    },
+    DeepLink(CourseDetailApiDestination.KEY) { uri ->
+        val courseName = uri.getQueryParameter("name") ?: return@DeepLink ExceptionDestination(
+            Exception("name 字段解析失败，要求String值")
+        )
+        val courseCode = uri.getQueryParameter("code")
+        val classroom = uri.getQueryParameter("classroom")
+        CourseDetailApiDestination(courseName,"DeepLink",courseCode,classroom)
+    },
+    DeepLink(ClassroomDestination.KEY) { uri ->
+        val keyword = uri.getQueryParameter("classroom")
+        ClassroomDestination(keyword)
     },
 )
 
 //val deepLinks = deepLinkBeans.map { it }
+
+private fun String?.toBooleanStrictly() = when(this) {
+    "true" -> true
+    "false" -> false
+    else -> null
+}

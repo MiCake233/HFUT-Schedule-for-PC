@@ -51,10 +51,12 @@ import com.hfut.schedule.ui.component.container.cardNormalColor
 import com.hfut.schedule.ui.component.divider.PaddingHorizontalDivider
 import com.hfut.schedule.ui.component.input.CustomTextField
 import com.hfut.schedule.ui.component.screen.pager.CustomTabRow
+import com.hfut.schedule.ui.component.status.CustomSwitch
 import com.hfut.schedule.ui.nav.destination.WebVpnDestination
 
 import com.hfut.schedule.logic.util.sys.isValidWebUrl
 import com.hfut.schedule.logic.util.sys.getWebVpnCookie
+import com.hfut.schedule.ui.style.color.topBarTitleStyle
 import com.hfut.schedule.ui.style.special.backDropSource
 import com.hfut.schedule.ui.style.special.rememberHazeBlur
 import com.hfut.schedule.ui.style.special.topBarBlur
@@ -103,7 +105,7 @@ fun WebVpnScreen(
                 MediumTopAppBar(
                     scrollBehavior = scrollBehavior,
                     colors = topBarTransplantColor(),
-                    title = { Text(WebVpnDestination.title.asString()) },
+                    title = { Text(WebVpnDestination.title.asString(), style = topBarTitleStyle()) },
                     navigationIcon = {
                         TopBarNavigationIcon()
                     },
@@ -373,7 +375,7 @@ private fun EnableGlobalWebVpn(
         headlineContent = { Text("全局WebVpn")},
         supportingContent = { Text("打开后,App内所有打开网页的场景都将自动转换为WebVpn链接;仅登录WebVpn时可打开,退出App后自动关闭")},
         trailingContent = {
-            Switch(checked = enable, enabled = webVpn, onCheckedChange = {
+            CustomSwitch(checked = enable, enabled = webVpn, onCheckedChange = {
                 switch()
             })
         },

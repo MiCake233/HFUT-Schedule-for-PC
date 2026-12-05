@@ -769,7 +769,8 @@ object Drawables {
         "swap_horiz",
         "table_restaurant_filled",
         "waving_hand",
-        "where_to_vote"
+        "where_to_vote",
+        "deepseek_icon"
     )
 
     const val account_balance_wallet: Int = 0
@@ -1530,6 +1531,7 @@ object Drawables {
     const val table_restaurant_filled: Int = 755
     const val waving_hand: Int = 756
     const val where_to_vote: Int = 757
+    const val deepseek_icon: Int = 758
 
     val size: Int get() = names.size
 

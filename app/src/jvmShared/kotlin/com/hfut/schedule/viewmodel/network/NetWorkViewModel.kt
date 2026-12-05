@@ -58,7 +58,6 @@ import com.hfut.schedule.network.api.model.response.json.guagua.GuaGuaBillRespon
 import com.hfut.schedule.network.api.model.response.json.huixin.HuiXinMonthBill
 import com.hfut.schedule.network.api.model.response.json.huixin.HuiXinFeeType
 import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuTextbook
-import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuCourseTime
 import com.hfut.schedule.network.api.model.response.json.jxglstu.transfer.JxglstuTransferMajorMyApplyResponse
 import com.hfut.schedule.network.api.model.response.json.jxglstu.select.JxglstuSelectCourseResponse
 import com.hfut.schedule.network.api.model.response.json.jxglstu.select.JxglstuSelectCourseDetailResponse
@@ -128,13 +127,14 @@ import com.hfut.schedule.network.api.model.response.json.community.CommunityPlac
 import com.hfut.schedule.network.api.model.response.json.community.CommunitySeatsAppointment
 import com.hfut.schedule.network.api.model.response.json.jxglstu.JxglstuSelectedCourseConfirmation
 import com.hfut.schedule.network.api.model.response.json.jxglstu.JxglstuSelectedCourseConfirmationType
+import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuCourseTimeResult
 import com.hfut.schedule.network.api.model.response.json.one.OneSchoolEmailResponse
 import com.hfut.schedule.network.api.model.response.json.qweather.QWeatherNowResponse
 import com.hfut.schedule.network.api.model.response.json.qweather.QWeatherWarnResponse
 import com.hfut.schedule.network.api.model.response.json.zhijian.ZhiJianCourseTableDto
 import com.xah.common.logic.util.EMPTY_STRING
 
-class NetWorkViewModel() : ViewModel() {
+class NetWorkViewModel : ViewModel() {
     val studentId = UiStateHolder<Int>()
     suspend fun getStudentId(cookie : String) = JxglstuRepository.getStudentId(cookie,studentId)
 
@@ -369,7 +369,7 @@ class NetWorkViewModel() : ViewModel() {
     val jxglstuPasswordResp = UiStateHolder<String>()
     suspend fun getAccount(cookie : String) = JxglstuRepository.getAccount(cookie,jxglstuPasswordResp)
 
-    val lessonTimesResponse = UiStateHolder<List<JxglstuCourseTime>>()
+    val lessonTimesResponse = UiStateHolder<JxglstuCourseTimeResult>()
     suspend fun getLessonTimes(cookie: String,timeCampusId : Int) = JxglstuRepository.getLessonTimes(cookie,timeCampusId,lessonTimesResponse)
 
     val programData = UiStateHolder<JxglstuProgramResponse>()
@@ -602,11 +602,14 @@ class NetWorkViewModel() : ViewModel() {
     val searchProgramsResp = UiStateHolder<List<UniAppProgramSearchData>>()
     suspend fun searchPrograms(token : String, page : Int , keyword : String) = UniAppRepository.searchPrograms(token,page,keyword,searchProgramsResp)
 
+    val uniAppMyProgramsResp = UiStateHolder<List<UniAppProgramSearchData>>()
+    suspend fun getMyProgramsByUniApp(token : String) = UniAppRepository.getMyPrograms(token,uniAppMyProgramsResp)
+
     val departmentsResp = UiStateHolder<List<Department>>()
     suspend fun getDepartments() = OthersRepository.getDepartments(departmentsResp)
 
     val getProgramByIdResp = UiStateHolder<UniAppProgramData>()
-    suspend fun getProgramById(id : Int, token: String, ) = UniAppRepository.getProgramById(id,token,getProgramByIdResp)
+    suspend fun getProgramById(id : Int, token: String) = UniAppRepository.getProgramById(id,token,getProgramByIdResp)
 
     val dormitoryScoreResp = UiStateHolder<List<CommunityDormitoryScore>>()
     suspend fun getDormitoryScore(token : String, week : Int? = null, semester : String? = null) = CommunityRepository.getDormitoryScore(token,week,semester,dormitoryScoreResp)
@@ -618,7 +621,7 @@ class NetWorkViewModel() : ViewModel() {
     suspend fun getBuildings(token : String) = UniAppRepository.getBuildings(token,uniAppBuildingsResp)
 
     val uniAppEmptyClassroomsResp = UiStateHolder<List<UniAppEmptyClassroom>>()
-    suspend fun getEmptyClassrooms(page : Int, date : String, campus: Campus?, buildings : List<Int>?, floors : List<Int>?, token : String, ) = UniAppRepository.getEmptyClassrooms(page,date,campus,buildings,floors,token,uniAppEmptyClassroomsResp)
+    suspend fun getEmptyClassrooms(page : Int, date : String, campus: Campus?, buildings : List<Int>?, floors : List<Int>?, token : String) = UniAppRepository.getEmptyClassrooms(page,date,campus,buildings,floors,token,uniAppEmptyClassroomsResp)
 
     val uniAppSearchClassroomsResp = UiStateHolder<List<UniAppClassroomSearchResult>>()
     suspend fun searchClassrooms(input : String, token : String, page : Int) = UniAppRepository.searchClassrooms(input,token,page,uniAppSearchClassroomsResp)

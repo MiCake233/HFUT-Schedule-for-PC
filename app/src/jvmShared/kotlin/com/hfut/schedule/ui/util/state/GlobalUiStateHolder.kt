@@ -10,13 +10,13 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.unit.dp
 import com.hfut.schedule.logic.util.state.MutableLiveData
 import com.hfut.schedule.logic.model.dto.HuiXinCardInfoDto
 import com.hfut.schedule.logic.network.repo.JxglstuRepository
 import com.hfut.schedule.network.api.model.response.dto.SchoolNetInfo
 import com.hfut.schedule.ui.nav.destination.AdmissionDestination
 import com.hfut.schedule.ui.nav.destination.AiDestination
-import com.hfut.schedule.ui.nav.destination.AlumniDestination
 import com.hfut.schedule.ui.nav.destination.BusDestination
 import com.hfut.schedule.ui.nav.destination.ClassroomDestination
 import com.hfut.schedule.ui.nav.destination.AppointmentDestination
@@ -60,7 +60,9 @@ import com.hfut.schedule.ui.screen.util.TAB_STACK
  */
 object GlobalUiStateHolder {
     var postedUse = false
+    var dragWeekButtonHeight by mutableStateOf(0.dp)
     var excludeJxglstu by mutableStateOf(false)
+    var ab by mutableStateOf(false)
 
     var shaderState by mutableStateOf<ShaderState?>(null)
 
@@ -128,13 +130,13 @@ object GlobalUiStateHolder {
         SearchAppBeanLite(25, Strings.navigation_label_physical_fitness_test,Drawables.sports_volleyball),
         SearchAppBeanLite(26, WorkAndRestDestination.TITLE.resId, WorkAndRestDestination.ICON),
         SearchAppBeanLite(27, Strings.navigation_label_chsi, Drawables.school),
-        SearchAppBeanLite(28, LifeDestination.title.resId,LifeDestination.icon),
+        SearchAppBeanLite(28, LifeDestination.TITLE.resId, LifeDestination.ICON),
         SearchAppBeanLite(29, TransferMajorDestination.title.resId,  TransferMajorDestination.icon),
         SearchAppBeanLite(30, CourseSearchDestination.title.resId, CourseSearchDestination.icon),
         SearchAppBeanLite(31, TeacherSearchDestination.title.resId, TeacherSearchDestination.icon),
         SearchAppBeanLite(32, FeeDestination.title.resId,FeeDestination.icon),
 //        SearchAppBeanLite(33,"实习",Drawables.work),
-        SearchAppBeanLite(34, AlumniDestination.title.resId,AlumniDestination.icon),
+        SearchAppBeanLite(34, Strings.navigation_label_alumni, Drawables.person_book),
         SearchAppBeanLite(35, StuTodayCampusDestination.title.resId,StuTodayCampusDestination.icon),
         SearchAppBeanLite(36, Strings.navigation_label_ietp,Drawables.groups),
         SearchAppBeanLite(37, WorkDestination.title.resId,WorkDestination.icon),

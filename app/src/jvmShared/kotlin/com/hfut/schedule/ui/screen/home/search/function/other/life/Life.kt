@@ -41,6 +41,7 @@ import com.hfut.schedule.ui.component.icon.BrushIcon
 import com.hfut.schedule.ui.nav.destination.LifeDestination
 import com.hfut.schedule.ui.nav.destination.TermReportDestination
 import com.hfut.schedule.ui.screen.home.search.QuickButtonForSearchScreen
+import com.hfut.schedule.ui.style.color.topBarTitleStyle
 import com.hfut.schedule.ui.style.special.backDropSource
 import com.hfut.schedule.ui.style.special.rememberHazeBlur
 import com.hfut.schedule.ui.style.special.topBarBlur
@@ -65,9 +66,9 @@ fun Life() {
     val navController = LocalNavController.current
 
     TransplantListItem(
-        headlineContent = { ScrollText(text = LifeDestination.title.asString()) },
+        headlineContent = { ScrollText(text = LifeDestination.TITLE.asString()) },
         leadingContent = {
-            Icon(painterResource(LifeDestination.icon), contentDescription = null)
+            Icon(painterResource(LifeDestination.ICON), contentDescription = null)
         },
         trailingContent = {
             // 学期报告仅 Android 提供
@@ -112,7 +113,7 @@ fun Life() {
             }
         },
         modifier = Modifier.clickable {
-            navController.push(LifeDestination)
+            navController.push(LifeDestination())
         }
     )
 }
@@ -149,6 +150,7 @@ private val items = listOf(
 @Composable
 fun LifeScreen(
     vm : NetWorkViewModel,
+    subStartDestination : LifeBarItems = LifeBarItems.WEATHER,
 ) {
     val hazeState = rememberHazeBlur()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -159,7 +161,7 @@ fun LifeScreen(
             LifeBarItems.valueOf(targetRoute!!)
         } catch (e : Exception) {
             LogUtil.error(e)
-            LifeBarItems.CAMPUS
+            subStartDestination
         }
     }
 
@@ -177,7 +179,8 @@ fun LifeScreen(
                         LifeBarItems.CAMPUS -> "楼层导向"
                         LifeBarItems.STARTER -> "第三方应用"
                         LifeBarItems.WEATHER -> "生活服务"
-                    }
+                    },
+                    style = topBarTitleStyle()
                 ) },
                 navigationIcon = {
                     TopBarNavigationIcon()
@@ -195,7 +198,7 @@ fun LifeScreen(
     ) { innerPadding ->
         NavHost(
             navController = lifeNavController,
-            startDestination = LifeBarItems.WEATHER.name,
+            startDestination = subStartDestination.name,
             enterTransition = {
                 AppAnimationManager.centerAnimation.enter
             },

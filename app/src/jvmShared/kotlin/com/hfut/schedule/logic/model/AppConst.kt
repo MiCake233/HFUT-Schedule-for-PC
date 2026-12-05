@@ -13,7 +13,7 @@ object AppConst {
     const val CALENDAR_SQUARE_HEIGHT = 70f
     const val CALENDAR_SQUARE_TEXT_PADDING = 1.35f
     const val CALENDAR_SQUARE_ALPHA = 0.6f
-    const val CALENDAR_SQUARE_BLUR = 0.2f
+    const val CALENDAR_SQUARE_BLUR = 0.15f
     const val SWIPE = 5f
     // HAZE模糊半径
     const val BLUR_RADIUS = 20
@@ -46,6 +46,7 @@ object AppConst {
             "Today1337" to 110648923,
             "zxbmmmmmmmmm" to 96322503,
             "Junpgle" to 81464408,
+            "KYLeonis" to 79181578,
         )
     }
 }

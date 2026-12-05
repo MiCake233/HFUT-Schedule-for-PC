@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hfut.schedule.logic.util.storage.kv.DataStoreManager
 import com.hfut.schedule.logic.util.sys.showToast
+import com.hfut.schedule.ui.model.choice.ColorMode
+import com.xah.common.ui.component.status.CustomSingleChoiceRow
 import com.hfut.schedule.ui.component.container.CustomCard
 import com.hfut.schedule.ui.component.text.DividerTextExpandedWith
 import com.xah.common.ui.res.Drawables
@@ -47,8 +49,8 @@ fun CalendarSettingsPanel(innerPadding: PaddingValues) {
     val textSize by DataStoreManager.calendarSquareTextSize.collectAsState(initial = 1f)
     val textPadding by DataStoreManager.calendarSquareTextPadding.collectAsState(initial = com.hfut.schedule.logic.model.AppConst.CALENDAR_SQUARE_TEXT_PADDING)
     val squareAlpha by DataStoreManager.customCalendarSquareAlpha.collectAsState(initial = com.hfut.schedule.logic.model.AppConst.CALENDAR_SQUARE_ALPHA)
-    val squareBlur by DataStoreManager.customCalendarSquareBlur.collectAsState(initial = com.hfut.schedule.logic.model.AppConst.CALENDAR_SQUARE_BLUR)
-    val showTimeLine by DataStoreManager.enableShowCalendarTimeLine.collectAsState(initial = false)
+    val colorMode by DataStoreManager.colorModeForCalendar.collectAsState(initial = ColorMode.AUTO.code)
+    val showTimeLine by DataStoreManager.enableShowCalendarTimeLine.collectAsState(initial = true)
 
     fun save(block: suspend () -> Unit) {
         scope.launch(Dispatchers.IO) { runCatching { block() }.onFailure { showToast("保存失败：${it.message}") } }
@@ -94,6 +96,14 @@ fun CalendarSettingsPanel(innerPadding: PaddingValues) {
             }
             DividerTextExpandedWith("背景与效果") {
                 CustomCard {
+                    Text("使用背景时的深浅色", modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    CustomSingleChoiceRow<ColorMode>(
+                        selected = colorMode,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    ) { mode ->
+                        save { DataStoreManager.saveColorModeForCalendar(mode) }
+                    }
+                    HorizontalDivider()
                     SliderRow(
                         title = "方格不透明度",
                         value = squareAlpha,
@@ -101,15 +111,6 @@ fun CalendarSettingsPanel(innerPadding: PaddingValues) {
                         range = 0f..1f,
                         steps = 9,
                         onValueChange = { save { DataStoreManager.saveCustomSquareAlpha(it) } }
-                    )
-                    HorizontalDivider()
-                    SliderRow(
-                        title = "方格模糊",
-                        value = squareBlur,
-                        valueText = { "%.2f".format(it) },
-                        range = 0f..1f,
-                        steps = 9,
-                        onValueChange = { save { DataStoreManager.saveCustomSquareBlur(it) } }
                     )
                     HorizontalDivider()
                     SettingSwitchRow(

@@ -142,7 +142,7 @@ fun SupabaseSettingsScreen(vm : NetWorkViewModel,innerPadding : PaddingValues,ha
                     supportingContent = { Text("仅展示${if(!filter) "所有" else "包含 " + getPersonInfo().campus  + getPersonInfo().className + " 的"}日程" ) },
                     leadingContent = { Icon(painterResource(Drawables.filter_alt), null) },
                     trailingContent = {
-                        Switch(checked = filter, onCheckedChange = {  scope.launch { DataStoreManager.saveSupabaseFilterEvent(!filter) } })
+                        CustomSwitch(checked = filter, onCheckedChange = {  scope.launch { DataStoreManager.saveSupabaseFilterEvent(!filter) } })
                     },
                     modifier = Modifier.clickable {
                         scope.launch { DataStoreManager.saveSupabaseFilterEvent(!filter) }

@@ -77,7 +77,6 @@ import com.hfut.schedule.ui.screen.home.search.function.my.webLab.WebNavigationS
 import com.hfut.schedule.ui.screen.home.search.function.one.pay.FeeScreen
 import com.hfut.schedule.ui.screen.home.search.function.other.TrackScreen
 import com.hfut.schedule.ui.screen.home.search.function.other.life.LifeScreen
-import com.hfut.schedule.ui.screen.home.search.function.other.wechat.AlumniScreen
 import com.hfut.schedule.ui.screen.home.search.function.school.SecondClassScreen
 import com.hfut.schedule.ui.screen.home.search.function.school.admission.AdmissionRegionScreen
 import com.hfut.schedule.ui.screen.home.search.function.school.admission.AdmissionScreen
@@ -202,7 +201,7 @@ private fun RenderSharedDestination(destination: NavDestination): Boolean = when
     }
     is com.hfut.schedule.ui.nav.destination.AiDestination -> {
         val vm = LocalNavDependencies.current.get<NetWorkViewModel>()
-        com.hfut.schedule.ui.screen.home.search.function.other.AiScreen(vm, destination.keyword)
+        com.hfut.schedule.ui.screen.home.search.function.other.AiScreen(vm, destination.keyword, destination.immediatelyRequest)
         true
     }
     is com.hfut.schedule.ui.nav.destination.AllExamDestination -> {
@@ -213,10 +212,6 @@ private fun RenderSharedDestination(destination: NavDestination): Boolean = when
     is com.hfut.schedule.ui.nav.destination.AllProgramsDestination -> {
         val vm = LocalNavDependencies.current.get<NetWorkViewModel>()
         ProgramSearchScreen(vm, destination.ifSaved)
-        true
-    }
-    is com.hfut.schedule.ui.nav.destination.AlumniDestination -> {
-        AlumniScreen()
         true
     }
     is com.hfut.schedule.ui.nav.destination.AverageGradeDestination -> {
@@ -242,7 +237,7 @@ private fun RenderSharedDestination(destination: NavDestination): Boolean = when
     }
     is com.hfut.schedule.ui.nav.destination.ClassroomDestination -> {
         val vm = LocalNavDependencies.current.get<NetWorkViewModel>()
-        ClassroomScreen(vm)
+        ClassroomScreen(vm, destination.keyword)
         true
     }
     is com.hfut.schedule.ui.nav.destination.AppointmentDestination -> {
@@ -520,7 +515,7 @@ private fun RenderSharedDestination(destination: NavDestination): Boolean = when
     }
     is com.hfut.schedule.ui.nav.destination.LifeDestination -> {
         val vm = LocalNavDependencies.current.get<NetWorkViewModel>()
-        LifeScreen(vm)
+        LifeScreen(vm, destination.subStartDestination)
         true
     }
     is com.hfut.schedule.ui.nav.destination.NewsApiDestination -> {

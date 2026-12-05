@@ -31,8 +31,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import com.xah.common.ui.res.Drawables
@@ -47,6 +50,7 @@ import com.hfut.schedule.ui.component.text.DIVIDER_TEXT_VERTICAL_PADDING
 import com.hfut.schedule.ui.nav.destination.ControlCenterDestination
 import com.hfut.schedule.ui.nav.destination.base.NavDestination
 import com.hfut.schedule.ui.nav.effect.ControlCenterTransitionEffect
+import com.hfut.schedule.ui.util.ICON_DEFAULT_SIZE
 import com.xah.common.ui.style.APP_HORIZONTAL_DP
 import com.xah.navigation.model.action.LaunchMode
 import com.xah.navigation.util.LocalNavController
@@ -228,18 +232,44 @@ fun TopBarNavigationIcon(
             )
     ) {
         Box(
-            modifier = Modifier.padding(DIVIDER_TEXT_VERTICAL_PADDING-1.dp)
-        ) {
-            Icon(
-                painterResource(
-                    if(canPop) {
-                        Drawables.arrow_back
-                    } else {
-                        Drawables.close
+            modifier = Modifier
+                .padding(DIVIDER_TEXT_VERTICAL_PADDING - 1.dp)
+                .drawBehind {
+                    // 低版本没有模糊，用渐变代替
+                    if(!com.hfut.schedule.logic.util.other.AppInfo.CAN_MOTION_BLUR) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colorStops = arrayOf(
+                                    0f to surfaceColor.copy(alpha = 0.9f),
+                                    1f to surfaceColor.copy(alpha = 0f)
+                                ),
+                                center = this.center,
+                                radius = size.minDimension / 2f
+                            )
+                        )
                     }
-                ),
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            val icon = remember(canPop) {
+                if(canPop) {
+                    Drawables.arrow_back
+                } else {
+                    Drawables.close
+                }
+            }
+            if(com.hfut.schedule.logic.util.other.AppInfo.CAN_MOTION_BLUR) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    tint = surfaceColor,
+                    modifier = Modifier.blur(CARD_NORMAL_DP)
+                )
+            }
+            Icon(
+                painterResource(icon),
                 contentDescription = null,
-                tint =  tint
+                tint =  tint,
             )
         }
     }

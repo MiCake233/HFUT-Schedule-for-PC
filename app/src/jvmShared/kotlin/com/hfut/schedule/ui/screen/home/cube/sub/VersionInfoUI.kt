@@ -39,11 +39,13 @@ import com.hfut.schedule.ui.component.container.cardNormalColor
 import com.hfut.schedule.ui.component.divider.PaddingHorizontalDivider
 import com.hfut.schedule.ui.component.network.UrlImage
 import com.hfut.schedule.ui.component.text.DividerTextExpandedWith
-import com.hfut.schedule.ui.nav.destination.AddEventDestination
 import com.hfut.schedule.ui.nav.destination.AiDestination
-import com.hfut.schedule.ui.nav.destination.PersonInfoDestination
 import com.hfut.schedule.ui.nav.destination.AppointmentDestination
+import com.hfut.schedule.ui.nav.destination.SettingsAppearancePlatformDestination
+import com.hfut.schedule.ui.nav.destination.SettingsLabDestination
 import com.hfut.schedule.ui.nav.destination.TrackDestination
+import com.hfut.schedule.ui.nav.destination.VersionInfoDestination
+import com.hfut.schedule.ui.nav.destination.WorkAndRestDestination
 import com.hfut.schedule.ui.nav.destination.base.NavDestination
 import com.hfut.schedule.ui.nav.window.base.FloatingWindow
 import com.sharednav.common.helper.NoneRoundShape
@@ -57,25 +59,33 @@ import com.xah.navigation.util.LocalNavControllerSafely
 import kotlinx.coroutines.launch
 import com.hfut.schedule.ui.nav.destination.SettingsJxglstuPasswordPlatformDestination
 
-private const val RELEASE_DATE = "2026-11-11"
+private const val RELEASE_DATE = "2026-12-03"
 
 @Composable
 fun VersionInfo() {
     VersionInfoCard()
     // 适配iOS后版本号跳为5.0
     DividerTextExpandedWith(text = "新特性") {
-        UpdateItems("新增 大模型","位于 查询中心-大模型，目前仅支持DeepSeek",to = To.Screen(AiDestination()))
-        UpdateItems("新增 新建日程及网页支持使用DeepSeek辅助",to = To.Screen(AddEventDestination()))
-        UpdateItems("新增 合工大教务数据源的开课查询、培养方案、个人信息",to = To.Screen(PersonInfoDestination))
-        UpdateItems("新增 社区预约","位于 查询中心-社区预约",to = To.Screen(AppointmentDestination))
-        UpdateItems("修复 指间工大在新底栏下的避让Bug")
-//        UpdateItems("重构 新增日程","支持一次性添加若干时间段、选择日期时支持多选若干天",to = To.Screen(AddEventDestination(origin = VersionInfoDestination.key)))
+        UpdateItems("新增 大模型","位于 查询中心-大模型，目前仅支持DeepSeek v4 Flash",to = To.Screen(AiDestination()))
+        UpdateItems("新增 网页支持联动大模型")
+        UpdateItems("新增 社区预约一级页面","位于 查询中心-社区预约",to = To.Screen(AppointmentDestination))
+        UpdateItems("新增 校友平台的入口","位于 查询中心-校友平台")
+        UpdateItems("新增 课程表使用背景时支持自定义深浅色","位于 选项-外观-课程表-深浅色",to = To.Screen(SettingsAppearancePlatformDestination))
+        UpdateItems("新增 聚合日程(Beta)","位于 选项-实验室。新编辑器依赖 Android 返回手势，当前标注为暂不支持", to = To.Screen(SettingsLabDestination))
+        UpdateItems("重构 作息，抛弃旧的智慧社区数据源","需重新刷新登录后可用，位于 查询中心-作息", to = To.Screen(WorkAndRestDestination()))
+        UpdateItems("修复 指间工大、教务处通知公告在新底栏下的避让Bug")
+        UpdateItems("修复 关于开发者页面中贡献者堆叠头像在窄屏幕上的显示问题")
+        UpdateItems("优化 课程详情中对于教室查询的跳转处理", developers = listOf("KYLeonis", Constant.GITHUB_DEVELOPER_NAME))
+        UpdateItems("优化 顶栏左半区域、新底栏以及课程表与空教室时间线的可读性")
+        UpdateItems("优化 部分界面的显示")
+        UpdateItems("优化 容器共享裁切方案的动画效果")
+        UpdateItems("优化 转场动画特效等级的默认值","向骁龙845及其以上设备开放更高一级")
+        UpdateItems("下线 选项中的若干冗余开关")
 //        UpdateItems("新增 语言切换功能","位于 选项-偏好与配置-语言，支持中英文",to = To.Screen(SettingsConfigurationDestination))
 //        UpdateItems("新增 允许在课程表显示日历账户的日程")
 //        UpdateItems("新增 支持接入大模型帮助创建日程","位于右上角彩色图标",to = To.Screen(AddEventDestination()))
         // 重新引入历史记录，然后持久化到本地数据库，统计其次数。在查询中心顶部推荐并允许用户自定义固定
 //        UpdateItems("重构 去掉翻页器，改为尾部追加")
-//        UpdateItems("新增 课程表在使用背景时支持自定义深浅色模式","位于 选项-外观-课程表-深浅色",to = To.Screen(SettingsAppearanceDestination))
 //        UpdateItems("新增 个人画像")
 //        UpdateItems("新增 支持在全校培养方案中分享培养方案", to = To.Screen(AllProgramsDestination(false)))
 //        UpdateItems("新增 支持将转专业列表生成长截图并保存")

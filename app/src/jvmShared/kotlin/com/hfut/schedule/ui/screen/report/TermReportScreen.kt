@@ -81,8 +81,10 @@ import com.hfut.schedule.ui.component.dialog.LittleDialog
 import com.hfut.schedule.ui.component.divider.PaddingHorizontalDivider
 import com.hfut.schedule.ui.component.screen.pager.PaddingForPageControllerButton
 import com.hfut.schedule.ui.component.screen.pager.PageController
+import com.hfut.schedule.ui.component.status.CustomSwitch
 import com.hfut.schedule.ui.component.text.HazeBottomSheetTopBar
 import com.hfut.schedule.ui.nav.destination.TermReportDestination
+import com.hfut.schedule.ui.style.color.topBarTitleStyle
 import com.hfut.schedule.ui.style.special.HazeBottomSheet
 import com.hfut.schedule.ui.style.special.backDropSource
 import com.hfut.schedule.ui.style.special.rememberHazeBlur
@@ -283,7 +285,7 @@ private fun WelcomeScreen(
                         }
                     },
                     trailingContent = {
-                        Switch(
+                        CustomSwitch(
                             checked = isGraduating,
                             onCheckedChange = { isGraduating = it }
                         )
@@ -887,7 +889,7 @@ fun TermReportScreen(vm: NetWorkViewModel) {
                 scrollBehavior = scrollBehavior,
                 modifier = Modifier.topBarBlur(hazeState),
                 colors = topBarTransplantColor(),
-                title = { Text(TermReportDestination.title.asString()) },
+                title = { Text(TermReportDestination.title.asString(), style = topBarTitleStyle()) },
                 navigationIcon = { TopBarNavigationIcon() },
                 actions = {
                     if (!showWelcome && !showPreparation) {

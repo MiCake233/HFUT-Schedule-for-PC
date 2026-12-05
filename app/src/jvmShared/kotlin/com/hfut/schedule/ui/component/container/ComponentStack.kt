@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -38,6 +39,7 @@ fun <T> ComponentStack(
     modifier: Modifier = Modifier,
     initialIndex: Int = 0,
     minScale: Float = 0.9f,
+    itemKey: ((T) -> Any?)? = null,
     onIndexChanged: (Int) -> Unit = {},
     content: @Composable (T) -> Unit,
 ) {
@@ -45,18 +47,29 @@ fun <T> ComponentStack(
         return
     }
 
-    var currentIndex by rememberSaveable {
+    var rawIndex by rememberSaveable {
         mutableIntStateOf(initialIndex.coerceIn(items.indices))
     }
     var dragOffsetPx by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(initialIndex, items.size) {
-        val targetIndex = initialIndex.coerceIn(items.indices)
-        if (currentIndex != targetIndex || dragOffsetPx != 0f) {
+    val lastIndex = items.lastIndex
+    val currentIndex = rawIndex.coerceIn(0, lastIndex)
+
+    LaunchedEffect(initialIndex) {
+        val target = initialIndex.coerceIn(0, items.lastIndex)
+        if (rawIndex != target) {
+            rawIndex = target
             dragOffsetPx = 0f
-            currentIndex = targetIndex
         }
     }
+
+    SideEffect {
+        if (rawIndex != currentIndex) {
+            rawIndex = currentIndex
+            dragOffsetPx = 0f
+        }
+    }
+
     var pageHeightPx by remember { mutableFloatStateOf(0f) }
 
     val density = LocalDensity.current
@@ -64,7 +77,7 @@ fun <T> ComponentStack(
     val velocityThresholdPx = with(density) { 600.dp.toPx() }
 
     fun targetIndexFor(offset: Float): Int? = when {
-        offset < 0f && currentIndex < items.lastIndex -> currentIndex + 1
+        offset < 0f && currentIndex < lastIndex -> currentIndex + 1
         offset > 0f && currentIndex > 0 -> currentIndex - 1
         else -> null
     }
@@ -119,9 +132,9 @@ fun <T> ComponentStack(
                     }
 
                     if (shouldSwitch) {
-                        currentIndex = targetIndex
+                        rawIndex = targetIndex.coerceIn(0, items.lastIndex)
                         dragOffsetPx = 0f
-                        currentOnIndexChanged(targetIndex)
+                        currentOnIndexChanged(rawIndex)
                     }
                 },
             ),
@@ -130,9 +143,12 @@ fun <T> ComponentStack(
             val progress = (abs(dragOffsetPx) / height).coerceIn(0f, 1f)
             val scalePhase = 1f - abs(2f * progress - 1f)
             val scale = 1f - (1f - minScale) * scalePhase
-            val targetIndex = targetIndexFor(dragOffsetPx)
+            val pageIndex = currentIndex.coerceIn(items.indices)
+            val targetIndex = targetIndexFor(dragOffsetPx)?.takeIf { it in items.indices }
 
-            key(currentIndex) {
+            fun keyOf(index: Int): Any = itemKey?.invoke(items[index]) ?: IndexKey(index)
+
+            key(keyOf(pageIndex)) {
                 Box(
                     modifier = Modifier.graphicsLayer {
                         translationY = dragOffsetPx
@@ -140,7 +156,7 @@ fun <T> ComponentStack(
                         scaleY = scale
                     },
                 ) {
-                    content(items[currentIndex])
+                    content(items[pageIndex])
                 }
             }
 
@@ -151,7 +167,7 @@ fun <T> ComponentStack(
                     dragOffsetPx - height
                 }
 
-                key(targetIndex) {
+                key(keyOf(targetIndex)) {
                     Box(
                         modifier = Modifier.graphicsLayer {
                             translationY = targetTranslationY
@@ -180,4 +196,5 @@ fun <T> ComponentStack(
     }
 }
 
+private data class IndexKey(val index: Int)
 

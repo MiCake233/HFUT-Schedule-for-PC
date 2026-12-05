@@ -37,6 +37,8 @@ import com.hfut.schedule.ui.screen.home.calendar.timetable.logic.drawCurrentTime
 import com.hfut.schedule.ui.screen.home.calendar.timetable.logic.drawLineTimeTable
 import com.hfut.schedule.ui.screen.home.calendar.timetable.logic.parseTimeToFloat
 import com.hfut.schedule.ui.screen.home.calendar.timetable.logic.timeToY
+import com.hfut.schedule.ui.util.state.GlobalUiStateHolder
+import com.xah.common.ui.style.APP_HORIZONTAL_DP
 import com.xah.common.ui.style.padding.InnerPaddingHeight
 import kotlin.math.roundToInt
 
@@ -127,11 +129,12 @@ fun TimetableCommonSquare(
                     .fillMaxWidth()
                     .let {
                         if(showLine) {
-                            it.drawLineTimeTable(columnCount)
+                            it
+                                .drawLineTimeTable(columnCount)
+                                .drawCurrentTimeLine(hourPx, startTime, endTime, zipTime, zipTimeFactor, todayColumnIndex, columnWidthPx)
                         } else
                             it
                     }
-                    .drawCurrentTimeLine(hourPx, startTime, endTime, zipTime, zipTimeFactor, todayColumnIndex, columnWidthPx)
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onDoubleTap = onDoubleTapBlankRegion,
@@ -180,6 +183,7 @@ fun TimetableCommonSquare(
                     }
                 }
             }
+            Spacer(Modifier.height(GlobalUiStateHolder.dragWeekButtonHeight + APP_HORIZONTAL_DP))
             InnerPaddingHeight(innerPadding,false)
         }
     }

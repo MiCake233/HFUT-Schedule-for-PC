@@ -48,7 +48,7 @@ fun registerAndroidUiSlots() {
         }
     }
     UiSlots.updateChecker = { arg ->
-        com.hfut.schedule.ui.screen.home.cube.sub.update.getUpdates(arg as NetWorkViewModel)
+        com.hfut.schedule.ui.screen.home.cube.sub.update.logic.getUpdates(arg as NetWorkViewModel)
     }
     // 上课提醒 / 日历日程：整块只在 Android 端实现
     UiSlots.register("course_events_ui") {
