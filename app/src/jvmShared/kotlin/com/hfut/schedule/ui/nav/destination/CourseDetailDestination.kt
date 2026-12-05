@@ -6,7 +6,6 @@ import com.xah.common.ui.res.Drawables
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuTextbook
 import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuLesson
 import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuTextbook
 import com.hfut.schedule.ui.nav.destination.base.NavDestination

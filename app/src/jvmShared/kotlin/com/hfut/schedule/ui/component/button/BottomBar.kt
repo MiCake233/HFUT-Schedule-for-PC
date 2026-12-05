@@ -262,7 +262,7 @@ fun HazeBottomBarV2(
                 indicatorColor = MaterialTheme.colorScheme.primary.copy(.1f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 hazeModifier = Modifier
-                    .bottomBarBackDrop(backdrop, color ,shape)
+                    .bottomBarBackDrop(backdrop, shape)
                     .let {
                         if (enabled) {
                             it

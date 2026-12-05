@@ -1000,7 +1000,7 @@ fun MainScreen(
                                 if(useBackground) {
                                     it.calendarSquareBackDrop(backdrop,CalendarSquareBackDropSource.BOTTOM, shape = shape)
                                 } else {
-                                    it.bottomBarBackDrop(backdrop,color ,shape)
+                                    it.bottomBarBackDrop(backdrop, shape)
                                 }
                             }
                             .let {
