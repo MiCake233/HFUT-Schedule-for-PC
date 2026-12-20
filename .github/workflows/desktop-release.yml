@@ -1,0 +1,151 @@
+name: Package and release desktop 10.1.1
+
+on:
+  push:
+    branches: [codex/package-v10.1.1]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-v10.1.1
+  cancel-in-progress: false
+
+env:
+  SOURCE_SHA: fd87164b29c5712b4329e682fe051178031a89a9
+  VERSION: '10.1.1'
+  GRADLE_OPTS: -Dfile.encoding=UTF-8
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            artifact: windows-x64
+            extension: msi
+          - runner: macos-15
+            artifact: macos-arm64
+            extension: dmg
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ "$RUNNER_OS" = Windows ]; then
+            sdkmanager="$sdkmanager.bat"
+          fi
+          "$sdkmanager" --install "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+      - name: Build Windows MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $wixCandidates = @($env:WIX_PATH, "$env:WIX\bin", "$env:WIX")
+          $wixBin = $wixCandidates | Where-Object { $_ -and (Test-Path (Join-Path $_ 'candle.exe')) -and (Test-Path (Join-Path $_ 'light.exe')) } | Select-Object -First 1
+          if (-not $wixBin) {
+            $wixBin = Get-ChildItem -Path ('{0}\WiX Toolset v3.*\bin' -f [Environment]::GetFolderPath('ProgramFilesX86')) -Directory |
+              Where-Object { (Test-Path (Join-Path $_.FullName 'candle.exe')) -and (Test-Path (Join-Path $_.FullName 'light.exe')) } |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $wixBin) { throw 'WiX 3 is missing on the Windows runner' }
+          $env:Path = "$wixBin;$env:Path"
+          $env:WIX_PATH = $wixBin
+          .\gradlew.bat :desktopApp:packageMsi --no-daemon --console=plain
+      - name: Build and verify Apple Silicon DMG
+        if: runner.os == 'macOS'
+        run: |
+          test "$(uname -m)" = arm64
+          bash ./gradlew :desktopApp:packageDmg --no-daemon --console=plain
+          hdiutil verify "desktopApp/build/compose/binaries/main/dmg/HFUT-Schedule-$VERSION.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: desktopApp/build/compose/binaries/main/${{ matrix.extension }}/HFUT-Schedule-${{ env.VERSION }}.${{ matrix.extension }}
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Verify packages, upload and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          prefix="HFUT-Schedule-$VERSION"
+          cd release
+          python3 - "$prefix" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+
+          prefix = sys.argv[1]
+          expected = {}
+          for ext in ("msi", "dmg"):
+              file = Path(f"{prefix}.{ext}")
+              assert file.stat().st_size > 10_000_000, f"Installer is too small: {file}"
+              with file.open("rb") as stream:
+                  if ext == "msi":
+                      assert stream.read(8).hex() == "d0cf11e0a1b11ae1"
+                  else:
+                      stream.seek(-512, 2)
+                      assert stream.read(4) == b"koly"
+                  stream.seek(0)
+                  expected[file.name] = "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
+          Path("expected-assets.json").write_text(json.dumps(expected))
+          PY
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Refusing to overwrite it." >&2
+            exit 1
+          fi
+          cat > notes.md <<'NOTES'
+          ## 修复
+          - 合肥校区的全校考试安排直接读取教务处公告，支持翻页和打开原文。
+          - 没有 WebVPN Cookie 时，个人考试仍可通过已有的教务会话同步。刷新完成后，聚焦页会重新载入考试安排。
+          - 合并同一节课的多位教师，修复切换课表来源后聚焦页未刷新，以及一卡通余额显示问题。
+
+          ## 安装
+          - MSI 适用于 Windows 10 / 11 x64。
+          - DMG 适用于 Apple 芯片 Mac，安装包未做 Apple 开发者签名。
+          NOTES
+          gh release create "$tag" "$prefix.msi" "$prefix.dmg" \
+            --draft --target "$SOURCE_SHA" --title "HFUT-Schedule for PC $VERSION" --notes-file notes.md
+          release_id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\" and .draft == true) | .id")"
+          test -n "$release_id"
+          gh api "repos/$GH_REPO/releases/$release_id" > uploaded.json
+          python3 - "$SOURCE_SHA" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          release = json.loads(Path("uploaded.json").read_text())
+          expected = json.loads(Path("expected-assets.json").read_text())
+          assert release["draft"] and release["target_commitish"] == sys.argv[1]
+          assert all(asset["state"] == "uploaded" for asset in release["assets"])
+          assert {asset["name"]: asset["digest"] for asset in release["assets"]} == expected
+          PY
+          gh release edit "$tag" --draft=false --latest
