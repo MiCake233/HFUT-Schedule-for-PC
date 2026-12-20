@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: desktop-release-v10.1.1
+  group: desktop-release-v10.1.1-attempt-2
   cancel-in-progress: false
 
 env:
@@ -62,7 +62,20 @@ jobs:
           if (-not $wixBin) { throw 'WiX 3 is missing on the Windows runner' }
           $env:Path = "$wixBin;$env:Path"
           $env:WIX_PATH = $wixBin
-          .\gradlew.bat :desktopApp:packageMsi --no-daemon --console=plain
+          subst S: $pwd.Path
+          if ($LASTEXITCODE -ne 0) { throw 'Could not map short build path' }
+          try {
+            Push-Location S:\
+            .\gradlew.bat :desktopApp:packageMsi --no-daemon --console=plain -Pcompose.desktop.verbose=true
+            if ($LASTEXITCODE -ne 0) {
+              Get-ChildItem 'desktopApp\build\compose\logs\packageMsi' -Filter '*.txt' -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host $_.Name; Get-Content -LiteralPath $_.FullName -Tail 100 }
+              throw 'Windows MSI packaging failed'
+            }
+          } finally {
+            Pop-Location
+            subst S: /D
+          }
       - name: Build and verify Apple Silicon DMG
         if: runner.os == 'macOS'
         run: |
