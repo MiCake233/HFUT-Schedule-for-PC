@@ -160,8 +160,10 @@ fun TodayScreen(
             refresh()
         }
     }
-    val exams by produceState(initialValue = emptyList()) {
-        value = getExamFromCache()
+    val exams by produceState(initialValue = emptyList(), key1 = refreshing) {
+        if (!refreshing || value.isEmpty()) {
+            value = getExamFromCache()
+        }
     }
 
     // 加载数据库
@@ -177,7 +179,7 @@ fun TodayScreen(
     }
 
     // 初始化
-    LaunchedEffect(specialWorkToday,specialWorkTomorrow) {
+    LaunchedEffect(courseDataSource, specialWorkToday, specialWorkTomorrow) {
         // 初始化UI数据
         launch(Dispatchers.IO) {
             when(courseDataSource) {

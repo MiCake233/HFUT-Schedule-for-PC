@@ -165,18 +165,26 @@ private suspend fun jxglstuToTimeTableData(): List<List<TimeTableItem>> {
         }
         val enableCalendarShowTeacher = DataStoreManager.enableCalendarShowTeacher.first()
 
-        for(item in scheduleList) {
+        val scheduleGroups = scheduleList.groupBy {
+            listOf(it.lessonId, it.date, it.startTime, it.endTime, it.room)
+        }
+        for (group in scheduleGroups.values) {
+            val item = group.first()
+            val teachers = group.map { it.personName.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .joinToString(", ")
             val list = result[item.weekIndex-1]
             if(!tag) {
                 autoCalculateAndUpdateTermStartDate(item.weekIndex,item.weekday,item.date)
                 tag = true
             }
             val teacher = when(enableCalendarShowTeacher) {
-                ShowTeacherConfig.ALL.code -> item.personName
+                ShowTeacherConfig.ALL.code -> teachers
                 ShowTeacherConfig.ONLY_MULTI.code -> {
                     multiTeacherMap[item.lessonId.toString()]?.let { size ->
                         if(size > 1) {
-                            item.personName
+                            teachers
                         } else {
                             null
                         }
@@ -194,7 +202,7 @@ private suspend fun jxglstuToTimeTableData(): List<List<TimeTableItem>> {
                     endTime = parseJxglstuIntTime(item.endTime),
                     place = item.room?.nameZh?.trim(),
                     detail = TimeTableDetail(
-                        teacher = item.personName,
+                        teacher = teachers,
                         date = item.date,
                         classes = null,
                         code = null

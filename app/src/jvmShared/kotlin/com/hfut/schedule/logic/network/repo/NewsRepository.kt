@@ -123,40 +123,45 @@ object NewsRepository : NewsRepositoryInf {
         newsList
     } catch (e : Exception) { throw e }
 
-    override suspend fun getAcademic(type: AcademicNewsType, totalPage : Int?, page: Int, holder : UiStateHolder<AcademicNewsList>) =
+    override suspend fun getAcademic(type: AcademicNewsType, totalPage : Int?, page: Int, holder : UiStateHolder<AcademicNewsList>) {
+        val path = if (totalPage == null || page <= 1) {
+            "${type.type}.htm"
+        } else {
+            "${type.type}/${totalPage - page + 1}.htm"
+        }
         launchRequestState(
             holder = holder,
-            request = {
-                if (totalPage == null || totalPage == page) {
-                    academic.getNews("${type.type}.htm")
-                } else {
-                    academic.getNews("${type.type}/${totalPage - page + 1}.htm")
-                }
-            },
-            transformSuccess = { _, json -> parseAcademicNews(json) },
+            request = { academic.getNews(path) },
+            transformSuccess = { _, html -> parseAcademicNews(html, Constant.ACADEMIC_URL + path) },
         )
+    }
+
     @JvmStatic
-    private fun parseAcademicNews(html : String) : AcademicNewsList = try {
-        val document: Document = Jsoup.parse(html)
+    private fun parseAcademicNews(html: String, pageUrl: String): AcademicNewsList {
+        val document = Jsoup.parse(html, pageUrl)
 
         // 提取新闻列表
         val newsList = mutableListOf<News>()
         val newsElements = document.select("a.l3-news--item")
 
         for (element in newsElements) {
-            val link = element.attr("href")  // 相对链接，可拼接 baseUrl
+            val link = element.absUrl("href")
             val title = element.selectFirst("div.l3-news--title")?.text() ?: EMPTY_STRING
-            val date = element.selectFirst("div.l3-news--month")?.text() ?: EMPTY_STRING
-
-            newsList.add(News(title = title, date = date, link = link))
+            val date = listOfNotNull(
+                element.selectFirst("div.l3-news--month")?.text(),
+                element.selectFirst("div.l3-news--day")?.text(),
+            ).joinToString("-")
+            if (link.isNotBlank() && title.isNotBlank()) {
+                newsList.add(News(title = title, date = date, link = link))
+            }
         }
 
         // 提取总页数，例如最后的“110”
-        val pageText = document.select("span.p_no a").map { it.text() }
+        val pageText = document.select("span.p_no a, span.p_no_d").map { it.text() }
         val maxPage = pageText.mapNotNull { it.toIntOrNull() }.maxOrNull() ?: 1
 
-        AcademicNewsList(news = newsList, totalPage = maxPage)
-    } catch (e : Exception) { throw e }
+        return AcademicNewsList(news = newsList, totalPage = maxPage)
+    }
 
     override suspend fun searchNews(title : String, page: Int, newsResult : UiStateHolder<List<News>>) =
         launchRequestState(
