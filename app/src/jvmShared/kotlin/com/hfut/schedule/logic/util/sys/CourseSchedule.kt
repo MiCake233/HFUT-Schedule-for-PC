@@ -72,8 +72,15 @@ suspend fun getJxglstuCourseSchedule(
         val datumResponse = GsonInstance.fromJson(json, JxglstuCourseTableResponse::class.java)
         val scheduleList = datumResponse.result.scheduleList
         val lessonList = datumResponse.result.lessonList
-        for (i in scheduleList.indices) {
-            val item = scheduleList[i]
+        val scheduleGroups = scheduleList.groupBy {
+            listOf(it.lessonId, it.date, it.startTime, it.endTime, it.room)
+        }
+        for (group in scheduleGroups.values) {
+            val item = group.first()
+            val teachers = group.map { it.personName.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .joinToString(", ")
             var startTime = item.startTime.toString()
             startTime = startTime.substring(0, startTime.length - 2) + ":" + startTime.substring(startTime.length - 2)
 
@@ -110,7 +117,7 @@ suspend fun getJxglstuCourseSchedule(
                     time = bean,
                     place = room,
                     courseName = courseId,
-                    teacher = item.personName.takeIf { it.isNotBlank() }
+                    teacher = teachers.takeIf { it.isNotBlank() }
                 )
             )
         }

@@ -29,16 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-suspend fun getJxglstuCookie() : String? {
-    var cookie : String?
-    if(GlobalUiStateHolder.webVpn) {
-        val webVpnCookie = DataStoreManager.webVpnCookies.first{ it.isNotEmpty() }
-        cookie = Constant.WEBVPN_COOKIE_HEADER + webVpnCookie
-    } else {
-        cookie =  prefs.getString("redirect", EMPTY_STRING)
-    }
-    return cookie
-}
+suspend fun getJxglstuCookie(): String? = getStorageJxglstuCookie(GlobalUiStateHolder.webVpn)
 
 suspend fun getWxAuth() : String? {
     val wx = DataStoreManager.wxAuth.first()
@@ -48,102 +39,57 @@ suspend fun getWxAuth() : String? {
     return wx
 }
 
-suspend fun getStorageJxglstuCookie(isWebVpn : Boolean) : String? {
-    var cookie : String?
-    if(isWebVpn) {
-        val webVpnCookie = DataStoreManager.webVpnCookies.first{ it.isNotEmpty() }
-        cookie = Constant.WEBVPN_COOKIE_HEADER + webVpnCookie
+suspend fun getStorageJxglstuCookie(isWebVpn: Boolean): String? =
+    if (isWebVpn) {
+        DataStoreManager.webVpnCookies.first()
+            .takeIf { it.isNotBlank() }
+            ?.let { Constant.WEBVPN_COOKIE_HEADER + it }
     } else {
-        cookie =  prefs.getString("redirect", EMPTY_STRING)
+        prefs.getString("redirect", EMPTY_STRING)?.takeIf { it.isNotBlank() }
     }
-    return cookie
-}
 
 // 应用冷启动主界面时的网络请求
 suspend fun initNetworkRefresh(vm : NetWorkViewModel, ifSaved : Boolean) = withContext(Dispatchers.IO) {
     try {
         val communityToken = prefs.getString("TOKEN",EMPTY_STRING)
-        val jxglstuCookie = prefs.getString("redirect", EMPTY_STRING)
+        val jxglstuCookie = getStorageJxglstuCookie(isWebVpn = false)
         val showToday = DataStoreManager.enableShowFocusToday.first()
         val showEle = DataStoreManager.enableShowFocusElectric.first()
         val showWeb = DataStoreManager.enableShowFocusSchoolNet.first()
         val showCard = DataStoreManager.enableShowFocusSchoolCard.first()
 
-        val webVpnCookie = Constant.WEBVPN_COOKIE_HEADER + DataStoreManager.webVpnCookies.first{ it.isNotEmpty() }
+        val webVpnCookie = getStorageJxglstuCookie(isWebVpn = true)
         val uniAppJwt = DataStoreManager.uniAppJwt.first()
         // 刷新个人接口
         launch { vm.getMyApi() }
-        // 用于更新ifSaved
+        // 按当前模式优先尝试，仅使用已有的会话。
         launch checkLogin@ {
-            // 怎么写的这么冗余，算了
-            var studentId: Int? = null
-            if(GlobalUiStateHolder.webVpn) {
-                // 已经为true，先检查webvpn，再检查教务
-                GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(Pair("正在检查WebVpn教务登陆状态","此过程较慢，请稍候"))
-                // WebVpn是否能够登录
-                vm.getStudentId(webVpnCookie)
-                studentId = (vm.studentId.state.value as? NetworkUiState.Success)?.data
-                if(studentId == null) {
-                    GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(Pair("正在检查教务系统登陆状态","如教务系统封网可能较慢，请稍候"))
-                    // 切换到教务模式尝试
-                    GlobalUiStateHolder.turnOffWebVpn()
-                    if(jxglstuCookie == null) {
-                        // 从未登陆过
-                        GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(null)
-                        return@checkLogin
-                    }
-                    vm.getStudentId(jxglstuCookie)
-                    studentId = (vm.studentId.state.value as? NetworkUiState.Success)?.data
-                    if(studentId == null) {
-                        // 教务系统也不行，复原
-                        GlobalUiStateHolder.turnOnWebVpn()
-                        GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(null)
-                        return@checkLogin
-                    }
+            val preferredWebVpn = GlobalUiStateHolder.webVpn
+            for (useWebVpn in listOf(preferredWebVpn, !preferredWebVpn)) {
+                val cookie = (if (useWebVpn) webVpnCookie else jxglstuCookie) ?: continue
+                if (GlobalUiStateHolder.webVpn != useWebVpn) {
+                    if (useWebVpn) GlobalUiStateHolder.turnOnWebVpn() else GlobalUiStateHolder.turnOffWebVpn()
                 }
-            } else {
-                if(jxglstuCookie == null) {
-                    // 从未登陆过
+                val source = if (useWebVpn) "WebVPN 教务系统" else "教务系统"
+                GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(
+                    Pair("正在检查${source}登录状态", "请稍候")
+                )
+                vm.getStudentId(cookie)
+                val studentId = (vm.studentId.state.value as? NetworkUiState.Success)?.data ?: continue
+                try {
+                    launch { vm.getExamJXGLSTU(cookie) }
+                    launch { vm.getAccount(cookie) }
+                    vm.getBizTypeId(cookie, studentId)
+                    if (!ifSaved) updateCourses(vm)
+                } finally {
                     GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(null)
-                    return@checkLogin
                 }
-                // 先检查教务，再检查webvpn
-                GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(Pair("正在检查教务系统登陆状态","如教务系统封网可能较慢，请稍候"))
-                // 教务是否能够登录
-                vm.getStudentId(jxglstuCookie)
-                studentId = (vm.studentId.state.value as? NetworkUiState.Success)?.data
-                if(studentId == null) {
-                    GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(Pair("正在检查WebVpn教务登陆状态","此过程较慢，请稍候"))
-                    // 切换到WEBVPN模式尝试
-                    GlobalUiStateHolder.turnOnWebVpn()
-                    vm.getStudentId(webVpnCookie)
-                    studentId = (vm.studentId.state.value as? NetworkUiState.Success)?.data
-                    if(studentId == null) {
-                        // WebVpn也不行，复原
-                        GlobalUiStateHolder.turnOffWebVpn()
-                        GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(null)
-                        return@checkLogin
-                    }
-                }
+                return@checkLogin
             }
-            val finalCookie = if(GlobalUiStateHolder.webVpn) {
-                GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(Pair("WebVpn教务已登录，正在获取必需数据","等待消失后即可使用教评、选课等功能"))
-                webVpnCookie
-            } else {
-                GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(Pair("教务系统已登录，正在获取必需数据","等待消失后即可使用教评、选课等功能"))
-                jxglstuCookie!!
+            if (GlobalUiStateHolder.webVpn != preferredWebVpn) {
+                if (preferredWebVpn) GlobalUiStateHolder.turnOnWebVpn() else GlobalUiStateHolder.turnOffWebVpn()
             }
-            launch {
-                launch { vm.getBizTypeId(finalCookie,studentId) }
-                launch { vm.getExamJXGLSTU(finalCookie) }
-                launch { vm.getAccount(finalCookie) }
-            }
-            // 登陆成功反馈，可以切屏了
             GlobalUiStateHolder.focusRefreshProgressFlow.tryEmit(null)
-        }
-        // 更新课程表
-        if(!ifSaved) {
-            launch { updateCourses(vm) }
         }
         // 更新社区
         communityToken?.let {
@@ -259,17 +205,7 @@ private suspend fun refreshWxAuth(vm: NetWorkViewModel) : String? = withContext(
 
 //更新教务课表与课程汇总
 suspend fun updateCourses(vm: NetWorkViewModel) = withContext(Dispatchers.IO) {
-    val webVpnCookie = DataStoreManager.webVpnCookies.first { it.isNotEmpty() }
-
-    val cookie = if (!GlobalUiStateHolder.webVpn) {
-            prefs.getString("redirect", EMPTY_STRING) ?: return@withContext
-        } else {
-            if(webVpnCookie.isEmpty()) {
-                return@withContext
-            } else {
-                Constant.WEBVPN_COOKIE_HEADER + webVpnCookie
-            }
-        }
+    val cookie = getJxglstuCookie() ?: return@withContext
 
     if(vm.studentId.state.first() !is NetworkUiState.Success) {
         vm.getStudentId(cookie)

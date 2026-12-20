@@ -30,16 +30,18 @@ suspend fun initCardNetwork(vm : NetWorkViewModel) = withContext(Dispatchers.IO)
                         val amt = transferNum(yuedata.autoTransAmt)
                         val name = yuedata.name
                         val account = yuedata.account
-                        var now = transferNum(yuedata.balance)
-                        SharedPrefs.saveString("card_now", now.toString())
+                        val now = transferNum(yuedata.balance)
+                        val nowText = now.roundOffString(2)
+                        SharedPrefs.saveString("card_now", nowText)
                         val settle = transferNum(yuedata.unsettleAmount)
-                        SharedPrefs.saveString("card_settle", settle.toString())
-                        now += settle
-                        val str = now.roundOffString(2)
-                        val balance = str
-                        SharedPrefs.saveString("card", str)
+                        val settleText = settle.roundOffString(2)
+                        SharedPrefs.saveString("card_settle", settleText)
+                        val balance = (now + settle).roundOffString(2)
+                        SharedPrefs.saveString("card", balance)
                         SharedPrefs.saveString("card_account", account)
-                        GlobalUiStateHolder.cardValue = HuiXinCardInfoDto(balance, settle.toString(), now.toString(),amt.toString(),limite.toString(),name)
+                        GlobalUiStateHolder.cardValue = HuiXinCardInfoDto(
+                            balance, settleText, nowText, amt.toString(), limite.toString(), name
+                        )
                     } catch (e: Exception) {
                         LogUtil.error(e)
                     }
