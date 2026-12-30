@@ -129,7 +129,6 @@ import com.hfut.schedule.network.api.model.response.json.jxglstu.JxglstuSelected
 import com.hfut.schedule.network.api.model.response.json.jxglstu.JxglstuSelectedCourseConfirmationType
 import com.hfut.schedule.network.api.model.response.json.jxglstu.lesson.JxglstuCourseTimeResult
 import com.hfut.schedule.network.api.model.response.json.one.OneSchoolEmailResponse
-import com.hfut.schedule.network.api.model.response.json.qweather.QWeatherNowResponse
 import com.hfut.schedule.network.api.model.response.json.qweather.QWeatherWarnResponse
 import com.hfut.schedule.network.api.model.response.json.zhijian.ZhiJianCourseTableDto
 import com.xah.common.logic.util.EMPTY_STRING
@@ -567,8 +566,6 @@ class NetWorkViewModel : ViewModel() {
 
     val weatherWarningData = UiStateHolder<QWeatherWarnResponse>()
     suspend fun getWeatherWarn(campus: CampusRegion) = QWeatherRepository.getWeatherWarn(campus,weatherWarningData)
-    val qWeatherResult = UiStateHolder<QWeatherNowResponse>()
-    suspend fun getWeather(campus: CampusRegion) = QWeatherRepository.getWeather(campus,qWeatherResult)
 
     val loginSchoolNetResponse = UiStateHolder<Boolean>()
     suspend fun loginSchoolNet(campus: CampusRegion = getCampusRegion()) = SchoolNetRepository.loginSchoolNet(campus,loginSchoolNetResponse)

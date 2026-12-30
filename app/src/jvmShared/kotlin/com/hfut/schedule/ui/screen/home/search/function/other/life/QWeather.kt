@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,15 +43,17 @@ import com.xah.common.ui.res.painterResource
 import com.xah.common.ui.res.drawableIdOrNull
 import androidx.compose.ui.unit.dp
 import com.xah.common.logic.model.CampusRegion
+import com.hfut.schedule.logic.network.repo.QWeatherRepository
 import com.hfut.schedule.logic.util.helper.getCampusRegion
 import com.hfut.schedule.network.api.model.response.json.qweather.QWeatherNow
 import com.xah.common.logic.state.NetworkUiState
-import com.hfut.schedule.logic.util.storage.kv.DataStoreManager
+import com.xah.common.logic.state.UiStateHolder
 import com.hfut.schedule.logic.util.sys.Starter
 import com.hfut.schedule.network.api.model.Constant
 import com.hfut.schedule.network.api.model.response.html.FloorMap
 import com.hfut.schedule.network.api.model.response.html.RoomRect
 import com.hfut.schedule.network.api.model.response.json.qweather.QWeatherNowResponse
+import com.hfut.schedule.network.api.model.response.json.qweather.QWeatherWarnResponse
 import com.hfut.schedule.ui.component.button.NoPadding
 import com.hfut.schedule.ui.component.button.StartAppIcon
 import com.hfut.schedule.ui.component.container.CARD_NORMAL_DP
@@ -76,7 +79,6 @@ import com.xah.container.component.base.sharedContainer
 import com.sharednav.common.helper.NoneRoundShape
 import com.xah.floating.util.LocalFloatingController
 import com.xah.navigation.util.LocalNavController
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 
@@ -290,50 +292,27 @@ fun CampusMapScreen(
 fun WeatherScreen(vm: NetWorkViewModel) {
     val scope = rememberCoroutineScope()
     var campus by remember { mutableStateOf(getCampusRegion()) }
-    val uiState by vm.qWeatherResult.state.collectAsState()
-    val uiStateWarn by vm.weatherWarningData.state.collectAsState()
+    val selectedCampus = campus
+    val currentWeather = remember(selectedCampus) { UiStateHolder<QWeatherNowResponse>() }
+    val warnings = remember(selectedCampus) { UiStateHolder<QWeatherWarnResponse>() }
+    val uiState by key(selectedCampus) { currentWeather.state.collectAsState() }
+    val uiStateWarn by key(selectedCampus) { warnings.state.collectAsState() }
 
     val loading = uiState !is NetworkUiState.Success
-    val refreshNetwork: suspend () -> Unit = {
-        val showWeather = DataStoreManager.enableShowFocusWeatherWarn.first()
-        if(!showWeather) {
-            vm.weatherWarningData.clear()
-            vm.getWeatherWarn(campus)
-        }
-        vm.qWeatherResult.clear()
-        vm.getWeather(campus)
-    }
-    //预加载
-    LaunchedEffect(campus) {
-        refreshNetwork()
+    LaunchedEffect(currentWeather, warnings) {
+        launch { QWeatherRepository.getWeather(selectedCampus, currentWeather) }
+        launch { QWeatherRepository.getWeatherWarn(selectedCampus, warnings) }
     }
 
     val cityName = when (campus) {
         CampusRegion.HEFEI -> "合肥"
         CampusRegion.XUANCHENG -> "宣城"
     } + "市"
-    var bean by remember {
-        mutableStateOf(
-            QWeatherNowResponse(
-                QWeatherNow(
-                    "XX",
-                    "XX",
-                    "晴",
-                    "X风",
-                    "X",
-                    "XX",
-                    "XXX"
-                ),
-                null
-            )
+    val bean = (uiState as? NetworkUiState.Success)?.data ?: remember {
+        QWeatherNowResponse(
+            QWeatherNow("XX", "XX", "晴", "X风", "X", "XX", "XXX"),
+            null,
         )
-    }
-
-    LaunchedEffect(uiState) {
-        if (uiState is NetworkUiState.Success) {
-            val response = (uiState as NetworkUiState.Success).data
-            bean = response
-        }
     }
     Column {
         DividerTextExpandedWith(text = "实时天气",false) {
