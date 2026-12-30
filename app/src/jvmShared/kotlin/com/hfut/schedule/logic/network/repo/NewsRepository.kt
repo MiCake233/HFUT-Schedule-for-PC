@@ -21,10 +21,8 @@ import com.hfut.schedule.network.api.util.CryptoUtil
 import com.hfut.schedule.logic.util.sys.isValidWebUrl
 import com.hfut.schedule.ui.screen.news.home.transferToPostData
 import com.xah.common.logic.util.EMPTY_STRING
-import com.xah.common.logic.util.isEmptyOrBlank
 import okhttp3.ResponseBody
 import org.jsoup.Jsoup
-import org.jsoup.nodes.Document
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -84,7 +82,7 @@ object NewsRepository : NewsRepositoryInf {
         val document = Jsoup.parse(html)
         val newsList = mutableListOf<News>()
 
-        // by Claude 这里接口变了，重新写解析函数
+        // 宣城教务处将日期和链接放在同一行的两列。
         val links = document.select("td[align=left] > a[target=_blank]")
 
         for (a in links) {
@@ -120,7 +118,7 @@ object NewsRepository : NewsRepositoryInf {
         }
          */
 
-        newsList
+        newsList.distinctBy { it.link }
     } catch (e : Exception) { throw e }
 
     override suspend fun getAcademic(type: AcademicNewsType, totalPage : Int?, page: Int, holder : UiStateHolder<AcademicNewsList>) {
@@ -160,7 +158,7 @@ object NewsRepository : NewsRepositoryInf {
         val pageText = document.select("span.p_no a, span.p_no_d").map { it.text() }
         val maxPage = pageText.mapNotNull { it.toIntOrNull() }.maxOrNull() ?: 1
 
-        return AcademicNewsList(news = newsList, totalPage = maxPage)
+        return AcademicNewsList(news = newsList.distinctBy { it.link }, totalPage = maxPage)
     }
 
     override suspend fun searchNews(title : String, page: Int, newsResult : UiStateHolder<List<News>>) =
@@ -171,28 +169,14 @@ object NewsRepository : NewsRepositoryInf {
         )
 
     @JvmStatic
-    private fun parseNews(html : String) : List<News> = try {
-        var newsList = mutableListOf<News>()
-        val doc: Document = Jsoup.parse(html)
-        val newsItems = doc.select("ul.list li")
-
-        for (item in newsItems) {
-            val date = item.select("i.timefontstyle252631").text()
+    private fun parseNews(html: String): List<News> =
+        Jsoup.parse(html, Constant.NEWS_URL).select("ul.list li").mapNotNull { item ->
             val title = item.select("p.titlefontstyle252631").text()
-            val link = item.select("a").attr("href")
-            if(title.isEmptyOrBlank()) {
-                break
-            }
-            val links = if(isValidWebUrl(link)) {
-                link
-            } else {
-                Constant.NEWS_URL + link
-            }
-            newsList.add(News(title, date, links))
-        }
-        // 去重
-        newsList = newsList.distinctBy { it.title + it.link + it.date }.toMutableList()
-        newsList
-    } catch (e : Exception) { throw e }
+            val anchor = item.selectFirst("a[href]") ?: return@mapNotNull null
+            if (title.isBlank() || anchor.attr("href").isBlank()) return@mapNotNull null
+            val link = anchor.absUrl("href")
+            if (!isValidWebUrl(link, strict = true)) return@mapNotNull null
+            News(title, item.select("i.timefontstyle252631").text(), link)
+        }.distinctBy { it.link }
 
 }

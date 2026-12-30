@@ -332,7 +332,7 @@ private suspend fun examToTimeTableData(): List<List<TimeTableItem>> {
             val startDate = item.day ?: continue
             val weekInfo = dateToWeek(startDate) ?: continue
 
-            val list = result[weekInfo.first-1]
+            val list = result.getOrNull(weekInfo.first - 1) ?: continue
 
             val name = item.course ?: continue
             val place = item.place
