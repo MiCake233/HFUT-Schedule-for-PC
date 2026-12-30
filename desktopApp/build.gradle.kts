@@ -90,8 +90,7 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg)
             packageName = "HFUT-Schedule"
             // 10.1.0：同步上游 4.21.4.1，并增加 macOS DMG
-            // 10.1.1：包含已合入的桌面修复
-            packageVersion = "10.1.1"
+            packageVersion = "10.1.2"
             // WiX MSI databases use a locale-specific code page for installer metadata.
             description = "HFUT Schedule for PC"
             vendor = "HFUT-Schedule Desktop Port"
