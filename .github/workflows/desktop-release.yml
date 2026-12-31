@@ -1,4 +1,4 @@
-name: Finalize desktop 10.1.2
+name: Package and release desktop 10.1.2
 
 on:
   push:
@@ -8,61 +8,100 @@ permissions:
   contents: read
 
 concurrency:
-  group: desktop-v10.1.2-finalize
+  group: desktop-release-v10.1.2
   cancel-in-progress: false
 
 env:
-  SOURCE_SHA: 5baa9bcdc2f7382b69f27e0fe8d66a7154efa540
+  SOURCE_SHA: 38302d6838fa534a002edf773a9d4810e60f74e1
   VERSION: '10.1.2'
-  WINDOWS_RUN: '52755276819'
-  ALTERNATE_RUN: '52757004406'
+  GRADLE_OPTS: -Dfile.encoding=UTF-8
 
 jobs:
-  finalize:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      actions: write
-      contents: write
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            artifact: windows-x64
+            extension: msi
+          - runner: macos-15
+            artifact: macos-arm64
+            extension: dmg
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     steps:
-      - name: Wait for a verified macOS package
-        id: select
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Install Android SDK components
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
-          set -euo pipefail
-          for attempt in $(seq 1 105); do
-            if [ "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "v$VERSION" ]; then
-              echo "Release v$VERSION is already published."
-              exit 0
-            fi
-            original="$(gh api "repos/$GH_REPO/actions/runs/$WINDOWS_RUN" --jq '.conclusion // ""')"
-            alternate="$(gh api "repos/$GH_REPO/actions/runs/$ALTERNATE_RUN" --jq '.conclusion // ""')"
-            if [ "$alternate" = success ]; then
-              publish_state="$(gh api "repos/$GH_REPO/actions/runs/$WINDOWS_RUN/jobs" \
-                --jq '.jobs[] | select(.name == "publish") | .status')"
-              if [ -z "$original" ] && [ -z "$publish_state" ]; then
-                gh run cancel "$WINDOWS_RUN"
-                sleep 15
-                continue
-              fi
-              if [ -n "$original" ] && [ "$original" != success ]; then
-                echo "mac_run=$ALTERNATE_RUN" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
-            elif [ -n "$original" ] && [ "$original" != success ] && [ -n "$alternate" ]; then
-              echo "Neither macOS build completed successfully." >&2
-              exit 1
-            fi
-            echo "Waiting for a macOS package ($attempt)."
-            sleep 30
-          done
-          echo "Timed out waiting for macOS runner capacity." >&2
-          exit 1
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ "$RUNNER_OS" = Windows ]; then
+            sdkmanager="$sdkmanager.bat"
+          fi
+          "$sdkmanager" --install "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+      - name: Build Windows MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $wixCandidates = @($env:WIX_PATH, "$env:WIX\bin", "$env:WIX")
+          $wixBin = $wixCandidates | Where-Object { $_ -and (Test-Path (Join-Path $_ 'candle.exe')) -and (Test-Path (Join-Path $_ 'light.exe')) } | Select-Object -First 1
+          if (-not $wixBin) {
+            $wixBin = Get-ChildItem -Path ('{0}\WiX Toolset v3.*\bin' -f [Environment]::GetFolderPath('ProgramFilesX86')) -Directory |
+              Where-Object { (Test-Path (Join-Path $_.FullName 'candle.exe')) -and (Test-Path (Join-Path $_.FullName 'light.exe')) } |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $wixBin) { throw 'WiX 3 is missing on the Windows runner' }
+          $env:Path = "$wixBin;$env:Path"
+          $env:WIX_PATH = $wixBin
+          subst S: $pwd.Path
+          if ($LASTEXITCODE -ne 0) { throw 'Could not map short build path' }
+          try {
+            Push-Location S:\
+            .\gradlew.bat :desktopApp:packageMsi --no-daemon --console=plain '-Pcompose.desktop.verbose=true'
+            if ($LASTEXITCODE -ne 0) {
+              Get-ChildItem 'desktopApp\build\compose\logs\packageMsi' -Filter '*.txt' -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host $_.Name; Get-Content -LiteralPath $_.FullName -Tail 100 }
+              throw 'Windows MSI packaging failed'
+            }
+          } finally {
+            Pop-Location
+            subst S: /D
+          }
+      - name: Build and verify Apple Silicon DMG
+        if: runner.os == 'macOS'
+        run: |
+          test "$(uname -m)" = arm64
+          bash ./gradlew :desktopApp:packageDmg --no-daemon --console=plain
+          hdiutil verify "desktopApp/build/compose/binaries/main/dmg/HFUT-Schedule-$VERSION.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: desktopApp/build/compose/binaries/main/${{ matrix.extension }}/HFUT-Schedule-${{ env.VERSION }}.${{ matrix.extension }}
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
       - name: Verify packages, upload and publish
-        if: steps.select.outputs.mac_run != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -75,9 +114,6 @@ jobs:
           gh run watch "$test_run" --interval 10 --exit-status
           tag="v$VERSION"
           prefix="HFUT-Schedule-$VERSION"
-          mkdir -p release
-          gh run download "$WINDOWS_RUN" --name windows-x64 --dir release
-          gh run download "${{ steps.select.outputs.mac_run }}" --name macos-arm64 --dir release
           cd release
           python3 - "$prefix" <<'PY'
           import hashlib
@@ -106,6 +142,7 @@ jobs:
           fi
           cat > notes.md <<'NOTES'
           ## 修复
+          - 修复桌面端打开校车等页面时，因图标颜色读取失败而崩溃的问题。
           - 切换合肥或宣城后，天气详情会重新查询该城市的实时天气和气象预警。
           - 公告按详情链接去重，并跳过空条目。
           - 超出学期周范围的考试不再影响课表上其他考试的显示。
