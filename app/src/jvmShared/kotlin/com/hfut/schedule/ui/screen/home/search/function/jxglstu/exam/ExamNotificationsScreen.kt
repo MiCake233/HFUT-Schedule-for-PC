@@ -187,6 +187,11 @@ fun ExamNotificationsScreen(
     }
 }
 
+private val examNoticePattern = Regex("""(?:考试|补考|缓考)(?:安排|时间|地点|调整|延期|改期|取消|的?(?:补充)?通知)""")
+
+fun isHefeiExamNotice(title: String): Boolean =
+    examNoticePattern.containsMatchIn(title.filterNot { it.isWhitespace() || it == '\u200B' })
+
 @Composable
 private fun HefeiExamNotices(innerPadding: PaddingValues) {
     val holder = remember { UiStateHolder<AcademicNewsList>() }
@@ -200,11 +205,11 @@ private fun HefeiExamNotices(innerPadding: PaddingValues) {
     LaunchedEffect(page) { refresh() }
 
     CommonNetworkScreen(state, onReload = refresh) {
-        val notices = (state as NetworkUiState.Success).data.news.filter { "考试安排" in it.title }
+        val notices = (state as NetworkUiState.Success).data.news.filter { isHefeiExamNotice(it.title) }
         LazyColumn(state = rememberLazyListState()) {
             item { InnerPaddingHeight(innerPadding, true) }
             if (notices.isEmpty()) {
-                item { CardListItem(headlineContent = { Text("本页没有考试安排通知") }) }
+                item { CardListItem(headlineContent = { Text("本页没有考试通知") }) }
             }
             items(notices.size) { index ->
                 val notice = notices[index]

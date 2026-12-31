@@ -1,7 +1,4 @@
 package com.hfut.schedule.ui.screen.home.calendar.timetable.logic
-import com.hfut.schedule.logic.util.sys.parseTimeItem
-
-import com.hfut.schedule.logic.util.sys.parseTimeItem
 
 import com.hfut.schedule.logic.model.AppConst
 
@@ -24,6 +21,7 @@ import com.hfut.schedule.ui.screen.home.calendar.common.dateToWeek
 import com.hfut.schedule.ui.screen.home.calendar.common.examToCalendar
 import com.hfut.schedule.ui.screen.home.calendar.common.weekToDate
 import com.hfut.schedule.ui.screen.home.calendar.jxglstu.distinctUnit
+import com.hfut.schedule.logic.util.sys.parseCourseTime
 import com.hfut.schedule.logic.util.sys.parseTimeItem
 import com.hfut.schedule.ui.screen.home.search.function.jxglstu.totalCourse.getCoursesFromCommunity
 import com.xah.common.logic.util.EMPTY_STRING
@@ -96,13 +94,14 @@ private suspend fun uniAppToTimeTableData(): List<List<TimeTableItem>> {
     var tag = false
     try {
         val result = List(AppConst.MAX_WEEK) { mutableStateListOf<TimeTableItem>() }
-        val list = GsonInstance.fromJson(json, UniAppCourseTableResponse::class.java).data
+        val list = GsonInstance.fromJson(json, UniAppCourseTableResponse::class.java).data.orEmpty().filterNotNull()
         val enableCalendarShowTeacher = DataStoreManager.enableCalendarShowTeacher.first()
         for(item in list) {
-            val courseName = item.course.nameZh
-            val multiTeacher = item.teacherAssignmentList.size > 1
-            for(schedule in item.schedules) {
-                val list = result[schedule.weekIndex-1]
+            val courseName = item.course?.nameZh ?: continue
+            val multiTeacher = item.teacherAssignmentList.orEmpty().size > 1
+            for (schedule in item.schedules.orEmpty().filterNotNull()) {
+                val list = result.getOrNull(schedule.weekIndex - 1) ?: continue
+                if (schedule.weekday !in 1..7 || parseCourseTime(schedule.date, schedule.startTime, schedule.endTime) == null) continue
                 if(!tag) {
                     autoCalculateAndUpdateTermStartDate(schedule.weekIndex,schedule.weekday,schedule.date)
                     tag = true
@@ -154,14 +153,14 @@ private suspend fun jxglstuToTimeTableData(): List<List<TimeTableItem>> {
         val result = List(AppConst.MAX_WEEK) { mutableStateListOf<TimeTableItem>() }
 
         val datumResponse = GsonInstance.fromJson(json, JxglstuCourseTableResponse::class.java)
-        val scheduleList = datumResponse.result.scheduleList
-        val lessonList = datumResponse.result.lessonList
+        val scheduleList = datumResponse.result.scheduleList.orEmpty().filterNotNull()
+        val lessonList = datumResponse.result.lessonList.orEmpty().filterNotNull()
         // 根据id得到课程名
         val courseNameMap = mutableMapOf<String, String>()
         val multiTeacherMap = mutableMapOf<String, Int>()
         for(item in lessonList) {
             courseNameMap[item.id] = item.courseName
-            multiTeacherMap[item.id] = item.teacherAssignmentList.size
+            multiTeacherMap[item.id] = item.teacherAssignmentList.orEmpty().size
         }
         val enableCalendarShowTeacher = DataStoreManager.enableCalendarShowTeacher.first()
 
@@ -170,11 +169,12 @@ private suspend fun jxglstuToTimeTableData(): List<List<TimeTableItem>> {
         }
         for (group in scheduleGroups.values) {
             val item = group.first()
-            val teachers = group.map { it.personName.trim() }
+            val list = result.getOrNull(item.weekIndex - 1) ?: continue
+            if (item.weekday !in 1..7 || parseCourseTime(item.date, item.startTime, item.endTime) == null) continue
+            val teachers = group.map { it.personName.orEmpty().trim() }
                 .filter { it.isNotEmpty() }
                 .distinct()
                 .joinToString(", ")
-            val list = result[item.weekIndex-1]
             if(!tag) {
                 autoCalculateAndUpdateTermStartDate(item.weekIndex,item.weekday,item.date)
                 tag = true
@@ -260,8 +260,8 @@ private suspend fun focusToTimeTableData(): List<List<TimeTableItem>> {
                     val isFirstDay = currentDate == LocalDate.parse(startDate)
                     val isLastDay = currentDate == endLocalDate
 
-                    val currentWeek = dateToWeek(currentDate.toString()) ?: continue
-                    val list = result[currentWeek.first - 1]
+                    val currentWeek = dateToWeek(currentDate.toString()) ?: break
+                    val list = result.getOrNull(currentWeek.first - 1) ?: break
 
                     val currentStartTime = when {
                         isFirstDay -> startTime

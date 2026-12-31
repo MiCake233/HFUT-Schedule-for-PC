@@ -12,38 +12,54 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
-/** 桌面通知出口：由窗口层接到系统托盘气泡。 */
+/** 桌面通知出口：由窗口层接到系统通知。 */
 object DesktopNotifier {
-    var sink: ((title: String, message: String) -> Unit)? = null
+    @Volatile
+    var sink: ((title: String, message: String) -> Boolean)? = null
 
-    fun send(title: String, message: String) {
-        runCatching { sink?.invoke(title, message) }
+    fun send(title: String, message: String): Boolean =
+        runCatching { sink?.invoke(title, message) == true }.getOrDefault(false)
+}
+
+internal data class ReminderItem(
+    val title: String,
+    val place: String?,
+    val start: LocalDateTime,
+    val type: String,
+)
+
+internal class ReminderQueue(private val send: (String, String) -> Boolean) {
+    private data class Key(val type: String, val title: String, val start: LocalDateTime)
+
+    private val notified = mutableSetOf<Key>()
+
+    fun notifyDue(items: List<ReminderItem>, now: LocalDateTime, minutes: Int) {
+        notified.removeAll { !it.start.isAfter(now) }
+        val limit = now.plusMinutes(minutes.toLong())
+        val currentMinute = now.truncatedTo(ChronoUnit.MINUTES)
+        for (item in items) {
+            if (!item.start.isAfter(now) || item.start.isAfter(limit)) continue
+            val key = Key(item.type, item.title, item.start)
+            if (key in notified) continue
+
+            // 课程和考试精确到分钟，剩余不足一分钟也显示 1 分钟。
+            val remaining = ChronoUnit.MINUTES.between(currentMinute, item.start)
+            val body = buildString {
+                append(item.start.toLocalTime().toString().take(5))
+                item.place?.takeIf { it.isNotBlank() }?.let { append("，").append(it) }
+                append("，").append(remaining).append(" 分钟后开始")
+            }
+            if (send("${item.type}提醒：${item.title}", body)) notified.add(key)
+        }
     }
 }
 
-/**
- * 上课与考试提醒。
- *
- * 每分钟检查一次本地课表与考试数据，在「开始时间 − 提前分钟数」之后、开始时间之前提醒一次。
- * 提前分钟数与开关复用 Android 端的同一组偏好键。
- * 这条循环挂在托盘所在的应用作用域上，主窗口拆掉之后仍然会响。
- */
+/** 每分钟重读本地课表与考试，主窗口隐藏后继续通过托盘提醒。 */
 object DesktopReminders {
-
-    private val notified = mutableSetOf<String>()
-    private var lastRefresh = 0L
+    private val queue = ReminderQueue(DesktopNotifier::send)
     private var courses: List<ReminderItem> = emptyList()
-    private var exams: List<ReminderItem> = emptyList()
-
-    private data class ReminderItem(
-        val title: String,
-        val place: String?,
-        val teacher: String?,
-        val start: LocalDateTime,
-        val end: LocalDateTime,
-        val type: String,
-    )
 
     fun start(scope: CoroutineScope) {
         scope.launch(Dispatchers.IO) {
@@ -57,60 +73,24 @@ object DesktopReminders {
     private suspend fun tick() {
         if (!DataStoreManager.enableLiveCourseReminder.first()) return
         val minutes = DataStoreManager.liveCourseReminderMinutes.first().coerceIn(1, 120)
-        val now = LocalDateTime.now()
-
-        if (System.currentTimeMillis() - lastRefresh > 10 * 60_000L) {
-            refresh()
-            lastRefresh = System.currentTimeMillis()
-        }
-
-        for (item in courses + exams) {
-            val remindAt = item.start.minusMinutes(minutes.toLong())
-            if (now.isBefore(remindAt) || !now.isBefore(item.start)) continue
-            if (!notified.add("${item.type}|${item.title}|${item.start}")) continue
-
-            val time = item.start.toLocalTime().toString().take(5)
-            val place = item.place?.takeIf { it.isNotBlank() }
-            val body = buildString {
-                append(time)
-                if (place != null) append("，").append(place)
-                append("，").append(minutes).append(" 分钟后开始")
-            }
-            DesktopNotifier.send("${item.type}提醒：${item.title}", body)
-        }
-
-        // 去重键里带开始时间（含日期），把非今天的记录清掉即可避免长期运行后集合无限增长
-        val today = LocalDate.now().toString()
-        notified.removeAll { !it.contains(today) }
-    }
-
-    private suspend fun refresh() {
         courses = runCatching {
             getJxglstuCourseSchedule()
                 .filter { it.time.start.year > 2000 }
                 .map { course ->
-                    ReminderItem(
-                        title = course.courseName,
-                        place = course.place,
-                        teacher = course.teacher,
-                        start = toLocalDateTime(course.time.start),
-                        end = toLocalDateTime(course.time.end),
-                        type = "上课",
-                    )
+                    ReminderItem(course.courseName, course.place, toLocalDateTime(course.time.start), "上课")
                 }
         }.getOrDefault(emptyList())
 
-        exams = runCatching {
+        val exams = runCatching {
             examToCalendar().mapNotNull { exam ->
                 val day = exam.day ?: return@mapNotNull null
                 val startTime = exam.startTime ?: return@mapNotNull null
-                val endTime = exam.endTime ?: return@mapNotNull null
                 val title = exam.course ?: return@mapNotNull null
                 val start = parseDateTime(day, startTime) ?: return@mapNotNull null
-                val end = parseDateTime(day, endTime) ?: return@mapNotNull null
-                ReminderItem(title, exam.place, exam.type, start, end, "考试")
+                ReminderItem(title, exam.place, start, "考试")
             }
         }.getOrDefault(emptyList())
+        queue.notifyDue(courses + exams, LocalDateTime.now(), minutes)
     }
 
     private fun toLocalDateTime(bean: DateTimeBean): LocalDateTime =
