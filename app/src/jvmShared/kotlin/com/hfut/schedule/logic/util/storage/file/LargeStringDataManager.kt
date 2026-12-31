@@ -43,7 +43,7 @@ object LargeStringDataManager : LargeStringDataStore(CACHE_DIR_NAME) {
     fun getBookKey(semester: Int) = "$BOOK_INFO_HEAD$semester"
     fun getJxglstuDatumKey(semester: Int) = "$DATUM_HEAD$semester"
     fun getUniAppCoursesKey(semester: Int) = "$UNI_APP_COURSES_HEAD$semester"
-    fun getRestTableKey(id: Int) = "$UNI_APP_COURSES_HEAD$id"
+    fun getRestTableKey(id: Int) = "$REST_TABLE_HEAD$id"
 
     // 迁移函数 从SharePrefs迁移到这里并删除
     private suspend fun moveFromPrefs(oldKey : String, newKey : String) {

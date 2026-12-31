@@ -116,6 +116,7 @@ fun main(args: Array<String>) {
                     MacNotifications.display(title, message)
                 } else {
                     trayState.sendNotification(Notification(title, message))
+                    true
                 }
             }
             DesktopReminders.start(scope)

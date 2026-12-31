@@ -59,6 +59,18 @@ data class JxglstuCourseSchedule(
     val teacher : String? = null,
 )
 
+// 教务接口用整数表示 HHmm。逐条校验，避免一节异常课程中断整学期的解析。
+internal fun parseCourseTime(date: String?, startTime: Int, endTime: Int): DateTime? {
+    if (startTime < 0 || endTime <= startTime) return null
+    val parts = date?.trim()?.split('-') ?: return null
+    if (parts.size != 3) return null
+    val day = parts.map { it.toIntOrNull() ?: return null }
+    return parseDateTimeBean(
+        day + listOf(startTime / 100, startTime % 100),
+        day + listOf(endTime / 100, endTime % 100)
+    )
+}
+
 suspend fun getJxglstuCourseSchedule(
     jsonStr : String? = null,
 ) : List<JxglstuCourseSchedule>  {
@@ -70,53 +82,24 @@ suspend fun getJxglstuCourseSchedule(
     val list = mutableListOf<JxglstuCourseSchedule>()
     try {
         val datumResponse = GsonInstance.fromJson(json, JxglstuCourseTableResponse::class.java)
-        val scheduleList = datumResponse.result.scheduleList
-        val lessonList = datumResponse.result.lessonList
+        val scheduleList = datumResponse.result.scheduleList.orEmpty().filterNotNull()
+        val courseNames = datumResponse.result.lessonList.orEmpty().filterNotNull().associate { it.id to it.courseName }
         val scheduleGroups = scheduleList.groupBy {
             listOf(it.lessonId, it.date, it.startTime, it.endTime, it.room)
         }
         for (group in scheduleGroups.values) {
             val item = group.first()
-            val teachers = group.map { it.personName.trim() }
+            val time = parseCourseTime(item.date, item.startTime, item.endTime) ?: continue
+            val teachers = group.map { it.personName.orEmpty().trim() }
                 .filter { it.isNotEmpty() }
                 .distinct()
                 .joinToString(", ")
-            var startTime = item.startTime.toString()
-            startTime = startTime.substring(0, startTime.length - 2) + ":" + startTime.substring(startTime.length - 2)
-
-            var endTime = item.endTime.toString()
-            endTime = endTime.substring(0, endTime.length - 2) + ":" + endTime.substring(endTime.length - 2)
-            val room = item.room?.nameZh
-            var courseId = item.lessonId.toString()
-
-            for (j in lessonList.indices) {
-                if (courseId == lessonList[j].id) {
-                    courseId = lessonList[j].courseName
-                }
-            }
-
-            val date = item.date.split("-")
-            if(date.size != 3) {
-                break
-            }
-            val start = startTime.split(":")
-            if(start.size != 2) {
-                break
-            }
-            val end = endTime.split(":")
-            if(end.size != 2) {
-                break
-            }
-
-            val bean = DateTime(
-                DateTimeBean(date[0].toInt(),date[1].toInt(),date[2].toInt(),start[0].toInt(),start[1].toInt()),
-                DateTimeBean(date[0].toInt(),date[1].toInt(),date[2].toInt(),end[0].toInt(),end[1].toInt())
-            )
+            val courseId = item.lessonId.toString()
             list.add(
                 JxglstuCourseSchedule(
-                    time = bean,
-                    place = room,
-                    courseName = courseId,
+                    time = time,
+                    place = item.room?.nameZh,
+                    courseName = courseNames[courseId] ?: courseId,
                     teacher = teachers.takeIf { it.isNotBlank() }
                 )
             )

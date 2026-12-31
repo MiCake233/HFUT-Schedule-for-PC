@@ -44,7 +44,7 @@ import com.hfut.schedule.network.api.model.response.json.jxglstu.transfer.Jxglst
 import com.hfut.schedule.network.api.repo.JxglstuRepositoryInf
 import com.hfut.schedule.network.core.GsonInstance
 import com.hfut.schedule.ui.component.network.onListenStateHolderForNetwork
-import com.hfut.schedule.ui.screen.home.search.function.jxglstu.exam.isValidDateTime
+import com.hfut.schedule.ui.screen.home.search.function.jxglstu.exam.parseExamTable
 import com.hfut.schedule.ui.screen.home.search.function.jxglstu.totalCourse.updateStartDate
 import com.hfut.schedule.ui.screen.home.search.function.jxglstu.transfer.ApplyGrade
 import com.hfut.schedule.ui.screen.home.search.function.jxglstu.transfer.GradeAndRank
@@ -698,12 +698,9 @@ object JxglstuRepository : JxglstuRepositoryInf {
     @JvmStatic
     private suspend fun parseLessonTimes(result: String,id : Int) : JxglstuCourseTimeResult =
         withContext(Dispatchers.IO) {
+            val parsed = parseLessonTimes(result)
             LargeStringDataManager.save(LargeStringDataManager.getRestTableKey(id), result)
-            return@withContext try {
-                parseLessonTimes(result)
-            } catch (e: Exception) {
-                throw e
-            }
+            parsed
         }
 
     @JvmStatic
@@ -721,7 +718,10 @@ object JxglstuRepository : JxglstuRepositoryInf {
             val timeTableLayoutId =  withContext(Dispatchers.Default) {
                 parseTermLessons(coursesJson).timeTableLayoutId
             }
-            val json = LargeStringDataManager.read(LargeStringDataManager.getRestTableKey(timeTableLayoutId)) ?: return null
+            // 旧版把作息和课表写到了相同的键。只读兼容旧数据，避免改动同编号学期的课表。
+            val json = LargeStringDataManager.read(LargeStringDataManager.getRestTableKey(timeTableLayoutId))
+                ?: LargeStringDataManager.read(LargeStringDataManager.getUniAppCoursesKey(timeTableLayoutId))
+                ?: return null
             return withContext(Dispatchers.Default) {
                 parseLessonTimes(json)
             }
@@ -973,28 +973,12 @@ object JxglstuRepository : JxglstuRepositoryInf {
         }
     }
 
-    override suspend fun parseJxglstuExam(html : String) : List<JxglstuExam> = try {
-        LargeStringDataManager.save(LargeStringDataManager.EXAM,html)
-        val doc = Jsoup.parse(html).select("tbody tr")
-        val data = doc.map { row ->
-            val elements = row.select("td")
-            JxglstuExam(
-                name = elements[0].text(),
-                dateTime = elements[1].text(),
-                place = elements[2].text()
-            )
-        }
-
-        val filteredData = data
-            .filter { isValidDateTime(it.dateTime) }
-            .sortedBy { it.dateTime }
-        filteredData
-    } catch (e:Exception) { throw e }
+    override suspend fun parseJxglstuExam(html: String): List<JxglstuExam> = parseExamTable(html)
 
     @JvmStatic
     private suspend fun parseJxglstuExamInner(html : String) : List<JxglstuExam> = try {
-        LargeStringDataManager.save(LargeStringDataManager.EXAM,html)
         val exams = parseJxglstuExam(html)
+        LargeStringDataManager.save(LargeStringDataManager.EXAM, html)
         try {
             ExamHistoryRepository.saveExamSnapshot(
                 exams = exams,

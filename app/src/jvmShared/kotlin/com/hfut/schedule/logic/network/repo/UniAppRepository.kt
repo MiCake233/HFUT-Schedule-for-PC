@@ -4,7 +4,6 @@ package com.hfut.schedule.logic.network.repo
 import com.hfut.schedule.logic.database.repository.ExamHistoryRepository
 import com.xah.common.logic.model.Campus
 import com.hfut.schedule.network.api.model.response.json.uniapp.UniAppProgramResponse
-import com.hfut.schedule.network.api.model.response.json.uniapp.UniAppExamResponse
 import com.hfut.schedule.network.api.model.response.json.uniapp.UniAppBuilding
 import com.hfut.schedule.network.api.model.response.json.uniapp.UniAppBuildingResponse
 import com.hfut.schedule.network.api.util.getUinAppCampusId
@@ -35,7 +34,6 @@ import com.hfut.schedule.network.api.inf.UniAppService
 import com.hfut.schedule.network.api.model.request.uniapp.UniAppEmptyClassroomRequest
 import com.hfut.schedule.network.api.model.request.uniapp.UniAppSearchProgramRequest
 import com.hfut.schedule.network.api.model.Constant
-import com.hfut.schedule.network.api.model.response.html.JxglstuExam
 import com.hfut.schedule.network.api.model.response.json.jxglstu.survey.JxglstuSurveyLesson
 import com.hfut.schedule.network.api.model.response.json.uniapp.UniAppPersonInfo
 import com.hfut.schedule.network.api.model.response.json.uniapp.UniAppPersonInfoResponse
@@ -47,15 +45,35 @@ import com.hfut.schedule.network.api.model.response.json.uniapp.UniAppProgramSea
 import com.hfut.schedule.network.api.model.response.json.uniapp.UniAppSurveyResponse
 import com.hfut.schedule.network.api.repo.UniAppRepositoryInf
 import com.hfut.schedule.ui.screen.home.cube.sub.getJxglstuPassword
-import com.hfut.schedule.ui.screen.home.calendar.timetable.logic.parseJxglstuIntTime
-import com.hfut.schedule.ui.screen.home.search.function.jxglstu.exam.isValidDateTime
+import com.hfut.schedule.ui.screen.home.search.function.jxglstu.exam.parseUniAppExams
 import com.hfut.schedule.ui.screen.home.search.function.jxglstu.person.getPersonInfo
 import com.xah.common.logic.util.LogUtil
 import com.xah.common.logic.util.remove
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import okhttp3.ResponseBody
+import retrofit2.Call
 import retrofit2.awaitResponse
+
+/** 并行刷新课程和考试时，同一个失效的会话只需重新登录一次。 */
+class UniAppScheduleSession(
+    private val readToken: suspend () -> String,
+    private val login: suspend () -> Boolean
+) {
+    private val refreshLock = Mutex()
+
+    suspend fun refresh(expired: String): String? = refreshLock.withLock {
+        val current = readToken()
+        if (current.isNotBlank() && current != expired) return@withLock current
+        if (!login()) return@withLock null
+        readToken().takeIf { it.isNotBlank() && it != expired }
+    }
+}
 
 object UniAppRepository : UniAppRepositoryInf {
     private val uniApp = UniAppServiceCreator.create(UniAppService::class.java)
+    private val scheduleSession = UniAppScheduleSession({ DataStoreManager.uniAppJwt.first() }, ::login)
     private const val FAILED_TEXT = "登陆合工大教务失败"
 
     override suspend fun login() : Boolean {
@@ -125,14 +143,25 @@ object UniAppRepository : UniAppRepositoryInf {
         GsonInstance.fromJson(json, UniAppClassmateResponse::class.java).data ?: emptyList()
     } catch (e : Exception) { throw e }
 
+    private suspend fun scheduleJson(token: String, request: (String) -> Call<ResponseBody>): String? {
+        var response = request(token).awaitResponse()
+        if (response.code() == StatusCode.UNAUTHORIZED.code) {
+            response.errorBody()?.close()
+            val refreshed = scheduleSession.refresh(token) ?: return null
+            response = request(refreshed).awaitResponse()
+        }
+        if (!response.isSuccessful) {
+            response.errorBody()?.close()
+            return null
+        }
+        return response.body()?.string()
+    }
+
     override suspend fun updateCourses(token : String) {
         try {
-            val request = uniApp.getCourses(SemesterParser.getSemester(),token).awaitResponse()
-            if(!request.isSuccessful) {
-                return
-            }
-            val json = request.body()?.string() ?: return
-            LargeStringDataManager.save(LargeStringDataManager.getUniAppCoursesKey(SemesterParser.getSemester()),json)
+            val semester = SemesterParser.getSemester()
+            val json = scheduleJson(token) { uniApp.getCourses(semester, it) } ?: return
+            LargeStringDataManager.save(LargeStringDataManager.getUniAppCoursesKey(semester), json)
         } catch (e : Exception) {
             LogUtil.error(e)
         }
@@ -174,23 +203,12 @@ object UniAppRepository : UniAppRepositoryInf {
 
     override suspend fun updateExams(token : String) {
         try {
-            var request = uniApp.getExams(token).awaitResponse()
-            // 登陆过期，重新刷新一次登录
-            if(request.code() == StatusCode.UNAUTHORIZED.code) {
-                LogUtil.debug("合工大教务登陆过期")
-                val result = login()
-                if(result) {
-                    request = uniApp.getExams(token).awaitResponse()
-                }
-            }
-            if(!request.isSuccessful) {
-                return
-            }
-            val json = request.body()?.string() ?: return
+            val json = scheduleJson(token, uniApp::getExams) ?: return
+            val exams = parseUniAppExams(json)
             LargeStringDataManager.save(LargeStringDataManager.UNI_APP_EXAMS,json)
             try {
                 ExamHistoryRepository.saveExamSnapshot(
-                    exams = parseExamsForHistory(json),
+                    exams = exams,
                     source = "uniapp",
                     fallbackSemester = SemesterParser.getLatestSemester()
                 )
@@ -199,24 +217,6 @@ object UniAppRepository : UniAppRepositoryInf {
             }
         } catch (e : Exception) {
             LogUtil.error(e)
-        }
-    }
-
-    private fun parseExamsForHistory(json: String): List<JxglstuExam> {
-        return GsonInstance.fromJson(json, UniAppExamResponse::class.java).data.mapNotNull {
-            val startTime = parseJxglstuIntTime(it.startTime)
-            val endTime = parseJxglstuIntTime(it.endTime)
-            val dateTime = "${it.examDate} ${startTime}~${endTime}"
-            if (!isValidDateTime(dateTime)) {
-                null
-            } else {
-                JxglstuExam(
-                    name = it.courseNameZh.trim(),
-                    dateTime = dateTime,
-                    place = it.place?.substringAfterLast(" "),
-                    type = it.examType.nameZh
-                )
-            }
         }
     }
 
