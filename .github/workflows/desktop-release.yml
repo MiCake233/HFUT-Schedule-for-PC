@@ -1,4 +1,4 @@
-name: Package and release desktop 10.1.2
+name: Rebuild and replace desktop 10.1.2
 
 on:
   push:
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SOURCE_SHA: 38302d6838fa534a002edf773a9d4810e60f74e1
+  SOURCE_SHA: c2eb24d9d09fd958c9cfc78858df869dad2db66d
   VERSION: '10.1.2'
   GRADLE_OPTS: -Dfile.encoding=UTF-8
 
@@ -101,7 +101,7 @@ jobs:
         with:
           path: release
           merge-multiple: true
-      - name: Verify packages, upload and publish
+      - name: Verify both installers and replace the existing release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -112,7 +112,6 @@ jobs:
             --commit "$SOURCE_SHA" --limit 1 --json databaseId --jq '.[0].databaseId')"
           test -n "$test_run"
           gh run watch "$test_run" --interval 10 --exit-status
-          tag="v$VERSION"
           prefix="HFUT-Schedule-$VERSION"
           cd release
           python3 - "$prefix" <<'PY'
@@ -136,35 +135,128 @@ jobs:
                   expected[file.name] = "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
           Path("expected-assets.json").write_text(json.dumps(expected))
           PY
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists. Refusing to overwrite it." >&2
-            exit 1
-          fi
           cat > notes.md <<'NOTES'
-          ## 修复
+          ## 10.1.2 同版本更新
+          - 合肥校区的考试通知现在包括补考、缓考和四六级考试通知。
+          - 桌面提醒每分钟读取本地课程和考试，按实际倒计时显示剩余时间，并修复跨日重复提醒。
+          - 修复教务登录过期后同步失败和旧考试缓存覆盖新记录的问题，合并不同来源的考场与考试类型。
+          - 跳过格式异常和超出学期范围的记录，修复作息表与课表缓存相互覆盖的问题。
+
+          ## 此版本已包含的修复
           - 修复桌面端打开校车等页面时，因图标颜色读取失败而崩溃的问题。
           - 切换合肥或宣城后，天气详情会重新查询该城市的实时天气和气象预警。
           - 公告按详情链接去重，并跳过空条目。
           - 超出学期周范围的考试不再影响课表上其他考试的显示。
 
           ## 安装
+          - 此次保留 10.1.2 版本号，已安装早期 10.1.2 的用户请重新下载并安装。
           - MSI 适用于 Windows 10 / 11 x64。
           - DMG 适用于 Apple 芯片 Mac，安装包未做 Apple 开发者签名。
           NOTES
-          gh release create "$tag" "$prefix.msi" "$prefix.dmg" \
-            --draft --target "$SOURCE_SHA" --title "HFUT-Schedule for PC $VERSION" --notes-file notes.md
-          release_id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\" and .draft == true) | .id")"
-          test -n "$release_id"
-          gh api "repos/$GH_REPO/releases/$release_id" > uploaded.json
-          python3 - "$SOURCE_SHA" <<'PY'
+          python3 - <<'PY'
           import json
+          import os
           from pathlib import Path
-          import sys
+          import subprocess
+          from urllib.request import Request, urlopen
 
-          release = json.loads(Path("uploaded.json").read_text())
+          repo = os.environ["GH_REPO"]
+          source = os.environ["SOURCE_SHA"]
+          tag = "v" + os.environ["VERSION"]
+          prior = "38302d6838fa534a002edf773a9d4810e60f74e1"
+          release_path = "releases/505072434"
           expected = json.loads(Path("expected-assets.json").read_text())
-          assert release["draft"] and release["target_commitish"] == sys.argv[1]
-          assert all(asset["state"] == "uploaded" for asset in release["assets"])
-          assert {asset["name"]: asset["digest"] for asset in release["assets"]} == expected
+          original_ids = {"HFUT-Schedule-10.1.2.dmg":976752496,"HFUT-Schedule-10.1.2.msi":976752487}
+          suffix = source[:12]
+
+
+          def api(path, method="GET", **fields):
+              args = ["gh", "api", "--method", method, f"repos/{repo}/{path}"]
+              if fields:
+                  args += ["--input", "-"]
+              data = subprocess.check_output(args, input=json.dumps(fields) if fields else None, text=True)
+              return json.loads(data) if data else None
+
+
+          def tag_sha():
+              return api(f"git/ref/tags/{tag}")["object"]["sha"]
+
+
+          def rename(asset_id, name):
+              api(f"releases/assets/{asset_id}", "PATCH", name=name)
+
+
+          def upload(name, content_type):
+              path = Path(name)
+              url = f"https://uploads.github.com/repos/{repo}/{release_path}/assets?name={name}.pending-{suffix}"
+              with path.open("rb") as data:
+                  request = Request(url, data=data, method="POST", headers={
+                      "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                      "Content-Type": content_type,
+                      "Content-Length": str(path.stat().st_size),
+                      "Accept": "application/vnd.github+json",
+                  })
+                  with urlopen(request, timeout=180) as response:
+                      return json.load(response)
+
+
+          def verify_assets():
+              live = {a["name"]: a for a in api(release_path)["assets"]}
+              for name, digest in expected.items():
+                  asset = live[name]
+                  assert asset["id"] == staged[name] and asset["state"] == "uploaded"
+                  assert asset["digest"] == digest and asset["size"] == Path(name).stat().st_size
+
+
+          old = api(release_path)
+          assert old["tag_name"] == tag and not old["draft"] and not old["prerelease"]
+          assert not old.get("immutable") and tag_sha() == prior
+          assert api("releases/latest")["id"] == old["id"]
+          assert api("branches/desktop-windows")["commit"]["sha"] == source
+          assets = {a["name"]: a for a in old["assets"]}
+          assert set(assets) == set(expected) == set(original_ids)
+          assert all(assets[name]["id"] == asset_id for name, asset_id in original_ids.items())
+          notes = Path("notes.md").read_text()
+          staged = {}
+          try:
+              for name, digest in expected.items():
+                  asset = upload(name, assets[name]["content_type"])
+                  staged[name] = asset["id"]
+                  assert asset["state"] == "uploaded" and asset["digest"] == digest
+                  assert asset["size"] == Path(name).stat().st_size
+                  print(name, digest, flush=True)
+
+              assert tag_sha() == prior
+              assert api(release_path)["body"] == old["body"]
+              for name, asset_id in staged.items():
+                  rename(original_ids[name], name + ".previous-" + suffix)
+                  rename(asset_id, name)
+              verify_assets()
+              api(f"git/refs/tags/{tag}", "PATCH", sha=source, force=False)
+              api(release_path, "PATCH", target_commitish=source, body=notes, make_latest="true")
+              assert tag_sha() == source
+              latest = api("releases/latest")
+              assert latest["id"] == old["id"] and latest["body"].strip() == notes.strip()
+              verify_assets()
+          except Exception:
+              # Restore by asset ID so a failed upload or rename cannot remove either original installer.
+              current = api(release_path)
+              for asset in current["assets"]:
+                  if asset["id"] in staged.values() or asset["name"].endswith(".pending-" + suffix):
+                      api("releases/assets/" + str(asset["id"]), "DELETE")
+              for asset in current["assets"]:
+                  for name, asset_id in original_ids.items():
+                      if asset["id"] == asset_id and asset["name"] != name:
+                          rename(asset_id, name)
+              if tag_sha() == source:
+                  api(f"git/refs/tags/{tag}", "PATCH", sha=prior, force=True)
+              if current["body"] == notes or current["target_commitish"] == source:
+                  api(release_path, "PATCH", target_commitish=old["target_commitish"], body=old["body"])
+              raise
+
+          for asset_id in original_ids.values():
+              api(f"releases/assets/{asset_id}", "DELETE")
+          verify_assets()
+          assert len(api(release_path)["assets"]) == len(expected)
+          print("Updated", old["html_url"], "to", source)
           PY
-          gh release edit "$tag" --draft=false --latest
