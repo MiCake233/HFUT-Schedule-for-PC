@@ -1,4 +1,4 @@
-name: Verify alternate Apple Silicon package for desktop 10.1.2
+name: Build 10.1.2 on the Xcode 27 arm64 image if macOS is queued
 
 on:
   push:
@@ -14,8 +14,40 @@ env:
   GRADLE_OPTS: -Dfile.encoding=UTF-8
 
 jobs:
+  check-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      checks: read
+    outputs:
+      pending: ${{ steps.inspect.outputs.pending }}
+    steps:
+      - name: Check package availability and previous runner diagnostics
+        id: inspect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for job in 163869237939 163871916502; do
+            gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message' || true
+          done
+          gh api "repos/$GH_REPO/actions/runs/52929705329/artifacts" \
+            --jq '.artifacts[] | select(.name == "windows-x64" and .expired == false) | .id' | grep -Fx 18314632991
+          for run in 52929705329 52930520315; do
+            status="$(gh api "repos/$GH_REPO/actions/runs/$run/jobs" --jq '.jobs[] | select(.name | contains("macos")) | (.conclusion // .status)')"
+            if [ "$status" = in_progress ] || [ "$status" = success ]; then
+              exit 0
+            fi
+          done
+          echo 'pending=true' >> "$GITHUB_OUTPUT"
+
   macos:
-    runs-on: macos-26
+    needs: check-packages
+    if: needs.check-packages.outputs.pending == 'true'
+    runs-on: xcode-27
     timeout-minutes: 45
     outputs:
       replace_waiting_run: ${{ steps.check.outputs.replace_waiting_run }}
@@ -52,8 +84,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          status="$(gh api "repos/$GH_REPO/actions/runs/52929705329/jobs" --jq '.jobs[] | select(.id == 163869237939) | .status')"
-          if [ "$status" = queued ]; then
+          status="$(gh api "repos/$GH_REPO/actions/runs/52929705329/jobs" --jq '.jobs[] | select(.name | contains("macos")) | (.conclusion // .status)')"
+          if [[ "$status" =~ ^(queued|cancelled|failure|timed_out)$ ]]; then
             echo 'replace_waiting_run=true' >> "$GITHUB_OUTPUT"
           fi
 
