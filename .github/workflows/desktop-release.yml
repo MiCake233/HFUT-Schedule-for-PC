@@ -1,4 +1,4 @@
-name: Rebuild and replace desktop 10.1.2
+name: Verify alternate Apple Silicon package for desktop 10.1.2
 
 on:
   push:
@@ -6,10 +6,7 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: desktop-release-v10.1.2
-  cancel-in-progress: false
+  actions: read
 
 env:
   SOURCE_SHA: c2eb24d9d09fd958c9cfc78858df869dad2db66d
@@ -17,19 +14,11 @@ env:
   GRADLE_OPTS: -Dfile.encoding=UTF-8
 
 jobs:
-  package:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: windows-2022
-            artifact: windows-x64
-            extension: msi
-          - runner: macos-15
-            artifact: macos-arm64
-            extension: dmg
-    runs-on: ${{ matrix.runner }}
+  macos:
+    runs-on: macos-26
     timeout-minutes: 45
+    outputs:
+      replace_waiting_run: ${{ steps.check.outputs.replace_waiting_run }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,53 +33,36 @@ jobs:
         shell: bash
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ "$RUNNER_OS" = Windows ]; then
-            sdkmanager="$sdkmanager.bat"
-          fi
           "$sdkmanager" --install "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
-      - name: Build Windows MSI
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $wixCandidates = @($env:WIX_PATH, "$env:WIX\bin", "$env:WIX")
-          $wixBin = $wixCandidates | Where-Object { $_ -and (Test-Path (Join-Path $_ 'candle.exe')) -and (Test-Path (Join-Path $_ 'light.exe')) } | Select-Object -First 1
-          if (-not $wixBin) {
-            $wixBin = Get-ChildItem -Path ('{0}\WiX Toolset v3.*\bin' -f [Environment]::GetFolderPath('ProgramFilesX86')) -Directory |
-              Where-Object { (Test-Path (Join-Path $_.FullName 'candle.exe')) -and (Test-Path (Join-Path $_.FullName 'light.exe')) } |
-              Select-Object -First 1 -ExpandProperty FullName
-          }
-          if (-not $wixBin) { throw 'WiX 3 is missing on the Windows runner' }
-          $env:Path = "$wixBin;$env:Path"
-          $env:WIX_PATH = $wixBin
-          subst S: $pwd.Path
-          if ($LASTEXITCODE -ne 0) { throw 'Could not map short build path' }
-          try {
-            Push-Location S:\
-            .\gradlew.bat :desktopApp:packageMsi --no-daemon --console=plain '-Pcompose.desktop.verbose=true'
-            if ($LASTEXITCODE -ne 0) {
-              Get-ChildItem 'desktopApp\build\compose\logs\packageMsi' -Filter '*.txt' -ErrorAction SilentlyContinue |
-                ForEach-Object { Write-Host $_.Name; Get-Content -LiteralPath $_.FullName -Tail 100 }
-              throw 'Windows MSI packaging failed'
-            }
-          } finally {
-            Pop-Location
-            subst S: /D
-          }
       - name: Build and verify Apple Silicon DMG
-        if: runner.os == 'macOS'
         run: |
           test "$(uname -m)" = arm64
           bash ./gradlew :desktopApp:packageDmg --no-daemon --console=plain
           hdiutil verify "desktopApp/build/compose/binaries/main/dmg/HFUT-Schedule-$VERSION.dmg"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
-          path: desktopApp/build/compose/binaries/main/${{ matrix.extension }}/HFUT-Schedule-${{ env.VERSION }}.${{ matrix.extension }}
+          name: macos-arm64
+          path: desktopApp/build/compose/binaries/main/dmg/HFUT-Schedule-${{ env.VERSION }}.dmg
           compression-level: 0
           if-no-files-found: error
+      - name: Check the original macOS job before switching builds
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          status="$(gh api "repos/$GH_REPO/actions/runs/52929705329/jobs" --jq '.jobs[] | select(.id == 163869237939) | .status')"
+          if [ "$status" = queued ]; then
+            echo 'replace_waiting_run=true' >> "$GITHUB_OUTPUT"
+          fi
 
   publish:
-    needs: package
+    needs: macos
+    if: needs.macos.outputs.replace_waiting_run == 'true'
+    concurrency:
+      group: desktop-release-v10.1.2
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -99,8 +71,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          name: macos-arm64
           path: release
-          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          run-id: 52929705329
+          github-token: ${{ github.token }}
+          path: release
       - name: Verify both installers and replace the existing release
         env:
           GH_TOKEN: ${{ github.token }}
